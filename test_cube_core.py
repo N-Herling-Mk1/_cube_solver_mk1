@@ -91,6 +91,10 @@ def test_illegal_states_detected():
     a, b, c = cc.CORNER_FACELETS[0]
     s[[a, b, c]] = s[[c, a, b]]
     assert not cc.is_legal(s)[0]
+    # mirrored corner: right three colours, wrong way round (a misread photo can produce this)
+    s = cc.SOLVED.copy()
+    s[[b, c]] = s[[c, b]]
+    assert not cc.is_legal(s)[0]
     # single edge flip
     s = cc.SOLVED.copy()
     a, b = cc.EDGE_FACELETS[0]

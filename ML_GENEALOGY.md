@@ -36,19 +36,22 @@ Estimate how many moves a state is from solved, well enough to guide a search.
 
 ### J4: Resumed to 400k iterations
 
-*kept, 2026-12-19, from J3*
+*superseded, 2026-12-19, from J3*
 
 - **Changed:** Same network and settings. This is models/ctg_model.pt.
 - **Measured:** Error 0.010. Mean prediction for 30-move scrambles 13.2, true value about 18. Solved 87 of 100 with search S1, the same scrambles as J2.
 - **Learned:** The average prediction barely moved, yet 19 more cubes were solved. Search needs neighbouring states ranked correctly, not the right absolute number. Judge a network by solve rate, not by its average or its loss.
 - **Evidence:** [`models/ctg_log.csv`](models/ctg_log.csv)
 
-### J5: Wider network
+### J5: Wider network, 162k iterations
 
-*planned, from J4*
+*kept, 2026-12-24, from J4*
 
-- **Changed:** 5000 then 1000 wide, batch normalisation, 14.7M parameters, batch 10,000, from scratch.
+- **Changed:** 5000 then 1000 wide, batch normalisation, 14.7M parameters, batch 10,000, from scratch. 9.3 hours on the laptop. This is models/ctg_wide_model.pt.
+- **Measured:** With search S1 on the same 100 scrambles: 97 solved at 60k iterations (68 for J2), 98 at the end (87 for J4). Error 0.015. Loss 0.163 and mean prediction 13.4, about the same as J4.
+- **Learned:** A clear win from the same amount of training data (1.6 billion states each). Loss and average prediction did not show it; only solving did. Width, batch size and normalisation changed together, so we cannot say which one helped. This test is nearly full, so the next comparison needs harder scrambles.
 - **Test:** Same 100 scrambles with search S1. To beat: 68 solved at 60k iterations, 87 at the end.
+- **Evidence:** [`models/ctg_wide_log.csv`](models/ctg_wide_log.csv)
 
 ## S: Search
 
@@ -96,6 +99,13 @@ Turn the network's estimates into short, checked solutions.
 - **Changed:** Finish from the exact table as soon as a state within 5 moves is reached.
 - **Test:** Same 100 scrambles as S4. Expect 100 solved, about the same length, 5 to 10 minutes less in total.
 
+### S6: Large search with the wide network
+
+*planned, from S5*
+
+- **Changed:** S5 with J5 in place of J4.
+- **Test:** Same 100 scrambles as S4. To beat: mean 11.64 moves with all 100 solved.
+
 ## D: Scramble-length model
 
 Given a state, estimate how many random moves made it.
@@ -110,10 +120,13 @@ Given a state, estimate how many random moves made it.
 
 ### D2: Fresh scrambles, full run
 
-*planned, from D1*
+*kept, 2026-12-24, from D1*
 
 - **Changed:** New synthetic scrambles in every batch, 1 to 25 moves, 246M in total.
+- **Measured:** A state reveals at least 1.78 of 4.64 bits about its scramble length. On short scrambles (up to 5 moves) it is 0.0001 bits from the exact answer, against 1.01 for D1.
+- **Learned:** The length can be read well up to about 6 moves. From about 14 moves on, uncertainty stays flat at 3.8 bits: the state no longer shows how long the scramble was. The check against exact answers only covers short scrambles.
 - **Test:** Gap to the exact answer on short scrambles, against 1.01 bits for D1.
+- **Evidence:** [`models/depth_model_eval.csv`](models/depth_model_eval.csv)
 
 ## E: Entropy score
 
@@ -136,3 +149,12 @@ One number for how solved a state is.
 - **Measured:** Exact up to 10 moves. About 3.7 bits per move up to 16 moves, then flat at 65.23.
 - **Learned:** It ranks states exactly as distance does; what it adds is the scale. Beyond 10 moves the range is wide, because the proven low end stops at 11.
 - **Evidence:** [`state_entropy.py`](state_entropy.py)
+
+### E3: Entropy along 50 random paths
+
+*kept, 2026-12-24, from E2*
+
+- **Changed:** Scored every state along 50 synthetic 25-move scrambles, with J4 and a small search for the upper end.
+- **Measured:** Exact on every path up to 11 moves. Mean score 35.7 bits after 10 moves. After 25 moves the mean range is 41.6 to 65.1 bits.
+- **Learned:** Early random moves are rarely wasted: 10 of them leave the cube 9.4 moves away on average. Beyond 11, only the upper end is informative. Training can lower that end; raising the low end needs a different method.
+- **Evidence:** [`results/paths/paths_20261224_013240_SYNTH_overnight_summary.csv`](results/paths/paths_20261224_013240_SYNTH_overnight_summary.csv)

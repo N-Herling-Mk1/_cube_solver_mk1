@@ -72,7 +72,7 @@
 </head>
 <body>
 <div class="wrap">
-  <nav><b>CUBE_TRACKER</b><a href="#score">The score</a><a href="#status">Status</a><a href="#results">Results</a><a href="#log">Log</a><a href="genealogy.html">ML genealogy</a><a href="cube3d.html">Full 3D cube</a></nav>
+  <nav><b>CUBE_TRACKER</b><a href="#score">The score</a><a href="#status">Status</a><a href="#results">Results</a><a href="#log">Log</a><a href="genealogy.html">ML genealogy</a><a href="cube3d.html">Cube lab</a></nav>
 
   <div class="hero">
     <div>
@@ -92,7 +92,7 @@
       <div id="view"><div id="nogl">The 3D view needs WebGL and an internet connection.<br>The scores still run.</div></div>
       <div class="btns" role="group" aria-label="Demo controls">
         <button data-n="6">Scramble 6</button><button data-n="12">Scramble 12</button><button data-n="20">Scramble 20</button>
-        <button id="back">Undo to solved</button><button id="pause" aria-pressed="false">Pause</button>
+        <button id="back">Undo to solved</button><button id="pause" aria-pressed="false">Pause</button><a class="btn" href="cube3d.html">Open the cube lab</a>
       </div>
       <p class="small dim" style="margin-top:10px">Drag to turn the view. Scores are computed live in your browser.</p>
     </div>
@@ -149,14 +149,14 @@
     <p style="margin-top:28px">What each model changed and what we learned from it: <a href="genealogy.html">machine learning genealogy</a>.</p>
     <h3 style="margin-top:28px">Solver</h3>
     <div class="scroll"><table id="bench"><thead><tr><th>Date</th><th>Solver</th><th>Network</th><th class="n">Solved</th><th class="n">Mean moves</th><th class="n">Seconds per cube</th></tr></thead><tbody></tbody></table></div>
-    <p class="small dim" style="margin-top:12px">All test cubes are computer-generated random scrambles (synthetic data), 1 to 25 moves. A mean over fewer solved cubes leaves out the hard ones, so compare it with care. Solutions are checked but not guaranteed shortest.</p>
+    <p class="small dim" style="margin-top:12px">All test cubes are computer-generated random scrambles (synthetic data), 1 to 25 moves unless the row says otherwise. A mean over fewer solved cubes leaves out the hard ones, so compare it with care. Solutions are checked but not guaranteed shortest.</p>
   </section>
 
   <section id="log">
     <h2>Log</h2>
     <div class="scroll"><table id="logt"><tbody></tbody></table></div>
   </section>
-  <footer>Built <span id="built"></span>. Earlier versions: <a href="https://github.com/N-Herling-Mk1/3x3_cube_mk1">3x3_cube_mk1</a>, <a href="https://github.com/N-Herling-Mk1/cube_2_by_2">cube_2_by_2</a>. Source: <a href="https://github.com/N-Herling-Mk1/_cube_solver_mk1">_cube_solver_mk1</a>.</footer>
+  <footer>Built <span id="built"></span>. Earlier versions: <a href="https://github.com/N-Herling-Mk1/3x3_cube_mk1">3x3_cube_mk1</a>, <a href="https://github.com/N-Herling-Mk1/cube_2_by_2">cube_2_by_2</a>. Source: <a href="https://github.com/N-Herling-Mk1/_cube_solver_mk1">_cube_solver_mk1</a>. The 2D ring map in the cube lab follows an idea from <a href="https://github.com/AdamWhiteHat/RubiksCubeControlWpf">RubiksCubeControlWpf</a> by Adam White.</footer>
 </div>
 
 <script type="application/json" id="tables">__CUBE_TABLES__</script>
@@ -274,7 +274,7 @@ if (D.depth) {
 } else waiting('How much a state hides its scramble length', 'Full depth model not trained yet. Pipeline stage 5 fills this in.');
 if (D.curves.length) {
   const C = D.curves, xm = Math.max(...C.map(c => c.pts[c.pts.length - 1][0])), col = [MARK, AMB];
-  const f = figure('What the solver network thinks a deep scramble costs', 'Mean predicted moves for 30-move scrambles. A flat line does not mean no progress: solves rose from 68 to 87 of 100 between 60k and 400k.', C.length > 1 ? C.map((c, i) => [col[i], c.name]) : null);
+  const f = figure('What the solver network thinks a deep scramble costs', 'Mean predicted moves for 30-move scrambles. Both networks level off near 13, yet the wide one solves 98 of 100 cubes with the small search and the old one 87.', C.length > 1 ? C.map((c, i) => [col[i], c.name]) : null);
   chart(f, { label: 'Predicted distance of deep scrambles during training', x: [0, xm], y: [0, 20], yt: [0, 5, 10, 15, 20], xt: [0, .25, .5, .75, 1].map(u => [u * xm, Math.round(u * xm / 1000) + 'k']), xl: 'training iterations', ref: [18, 'true distance, about 18'],
     series: C.map((c, i) => ({ color: col[i], hi: c.pts, name: c.name })), fmt: (s, i) => `${s.name}, ${s.hi[i][0].toLocaleString('en-US')} iters\n${s.hi[i][1].toFixed(1)} moves` });
 }

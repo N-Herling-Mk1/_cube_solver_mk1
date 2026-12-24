@@ -127,6 +127,14 @@ def test_path_bounds_hold():
     assert all(abs(a["d_lo"] - b["d_lo"]) <= 1 and abs(a["d_hi"] - b["d_hi"]) <= 1 for a, b in zip(R, R[1:]))
 
 
+def test_pause_then_resume():
+    _train("--name", "c", "--iters", "40", "--eval-every", "20", "--pause-at", "20")
+    m = lambda: nets.load_model(os.path.join(TMP, "c_model.pt"), torch.device("cpu"))[1]["iters_done"]
+    assert m() == 20
+    _train("--name", "c", "--iters", "40", "--eval-every", "20", "--resume")
+    assert m() == 40
+
+
 def _train(*args):
     old = sys.argv
     sys.argv = ["cost_to_go.py", "--arch", "wide", "--h1", "64", "--hidden", "32", "--blocks", "1", "--batch", "64",

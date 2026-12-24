@@ -1,5 +1,5 @@
 """
-make_viewer.py -- build cube3d.html (interactive 3D cube) from cube3d_template.html.
+make_viewer.py -- build cube3d.html (cube lab: 3D cube, ring map, score, photo input, solver) from cube3d_template.html.
 
 The move tables, sticker geometry and slot tables are inlined from cube_core.tables_doc(),
 so the viewer never re-derives move logic: Python stays the single source of truth.
@@ -23,7 +23,10 @@ def main():
     if "__CUBE_TABLES__" not in tpl:
         raise SystemExit("template marker __CUBE_TABLES__ missing")
     print("[1/2] inlining tables from cube_core ...")
-    html = tpl.replace("__CUBE_TABLES__", cc.tables_json())
+    from state_entropy import S_BITS
+    if "__S_BITS__" not in tpl:
+        raise SystemExit("template marker __S_BITS__ missing")
+    html = tpl.replace("__CUBE_TABLES__", cc.tables_json()).replace("__S_BITS__", str([round(float(x), 4) for x in S_BITS]))
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     path = out / "cube3d.html"

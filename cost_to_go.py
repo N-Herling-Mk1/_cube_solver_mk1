@@ -136,6 +136,7 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--eval-every", type=int, default=2000)
     ap.add_argument("--exact-table", help="score_table_*.npz -> MAE against exact distance")
+    ap.add_argument("--pause-at", type=int, default=0, help="save and exit cleanly at this iteration (LR schedule unchanged)")
     ap.add_argument("--resume", action="store_true", help="continue <name>_model.pt")
     ap.add_argument("--overwrite", action="store_true", help="start over even if <name>_model.pt exists")
     ap.add_argument("--name", default="ctg", help="output prefix: <name>_model.pt, _train.pt, _log.csv")
@@ -296,6 +297,8 @@ def main():
                     last_refresh = it
                 win_sum = win_n = 0.0
             pr.step(note=f"loss {ev_sum / ev_n:.4f}  target {tgt.mean().item():.2f}  refresh #{refreshes}")
+            if it == a.pause_at:
+                stop.append(1)
             if it % a.eval_every == 0 or it == a.iters or stop:
                 print()
                 run_eval(it, ev_sum / max(ev_n, 1))

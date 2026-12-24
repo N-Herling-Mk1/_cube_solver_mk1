@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>CUBE_TRACKER // MK1 — 3D</title>
+<title>CUBE_TRACKER: cube lab</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
@@ -12,21 +12,65 @@
     --red: #e8230a; --dim: #4b6b7a; --text: #cfe9f2;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
     font-family: 'Share Tech Mono', ui-monospace, Consolas, monospace; overflow: hidden; }
-  #app { display: grid; grid-template-columns: 1fr 380px; height: 100vh; }
+  a { color: var(--cyan); }
+  #app { display: grid; grid-template-columns: minmax(0,1fr) 380px; height: 100vh; }
+  #stage { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); min-width: 0; min-height: 0; }
+  #ringbox { position: relative; border-left: 1px solid var(--line); min-width: 0; min-height: 0; display: flex; }
+  #ring { width: 100%; height: 100%; padding: 34px 10px 30px; }
+  #ring text { font: 800 .085px Orbitron, sans-serif; fill: var(--cyan); text-anchor: middle; }
+  #ghost { position: absolute; right: 10px; top: 10px; width: 216px; background: rgba(6,16,25,.88); border: 1px solid var(--line); border-radius: 5px; padding: 8px 10px 10px; pointer-events: none; }
+  #ghost canvas { display: block; width: 100%; height: 158px; }
+  #gname { font: 800 22px/1.1 Orbitron, sans-serif; color: var(--amber); }
+  #gtext { font-size: 13px; line-height: 1.4; margin-top: 4px; min-height: 3.9em; }
+  #guide { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
+  #guide path { fill: none; stroke: var(--amber); stroke-width: 4; stroke-linecap: round; }
+  #guide .tip { fill: var(--amber); stroke: none; }
+  .hold { position: absolute; pointer-events: none; color: #021014; background: var(--amber); border-radius: 4px; padding: 4px 9px; font-size: 14px; line-height: 1.3; white-space: nowrap; transition: opacity .2s; }
+  #vbtns { position: absolute; left: 14px; top: 58px; display: flex; flex-direction: column; gap: 6px; }
+  #vbtns button { padding: 4px 9px; font-size: 12.5px; background: rgba(6,16,25,.85); text-align: left; }
+  #vbtns button[aria-pressed=true] { border-color: var(--amber); color: var(--amber); }
+  #solOut { max-height: 150px; }
+  #solOut button { padding: 3px 0; min-width: 38px; margin: 2px; color: var(--text); }
+  #solOut button.done { opacity: .4; }
+  #solOut button.now { background: var(--amber); border-color: var(--amber); color: #021014; }
+  .cap { position: absolute; left: 14px; bottom: 12px; font-size: 12px; color: var(--dim); }
+  .score { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+  .score span { display: block; font-size: 11.5px; color: var(--dim); }
+  .score output { font: 800 17px/1.5 Orbitron, sans-serif; white-space: nowrap; }
+  .primary { background: var(--cyan) !important; color: #021014 !important; border-color: var(--cyan) !important; }
+  .note { font-size: 12.5px; color: var(--dim); line-height: 1.5; margin: 6px 0 0; }
+  :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+  dialog { background: var(--panel); color: var(--text); border: 1px solid var(--mark, #00a5bd); border-radius: 6px; width: min(1060px, 96vw); max-height: 94vh; padding: 18px 22px; }
+  dialog::backdrop { background: rgba(0,0,0,.72); }
+  dialog p { font-size: 14px; line-height: 1.55; margin: 8px 0; max-width: 78ch; }
+  dialog button, dialog .btn { padding: 7px 14px; }
+  #slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin: 14px 0; }
+  .slot { border: 1px solid var(--line); border-radius: 4px; padding: 10px; }
+  .slot canvas { width: 100%; display: block; touch-action: none; cursor: crosshair; }
+  .cells { display: grid; grid-template-columns: repeat(3, 34px); gap: 4px; justify-content: center; margin-top: 10px; }
+  .cells button { width: 34px; height: 34px; padding: 0; border: 1px solid #000; border-radius: 4px; }
+  .cells button.low { outline: 2px dashed #fff; outline-offset: -5px; }
+  #palette { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+  #palette button { width: 30px; height: 30px; padding: 0; border: 2px solid #000; }
+  #palette button[aria-pressed=true] { border-color: var(--cyan); box-shadow: 0 0 0 2px var(--cyan); }
+  #pmsg { min-height: 44px; }
+  @media (max-width: 1150px) { #stage { grid-template-columns: minmax(0,1fr); grid-template-rows: 1fr 1fr; } #ringbox { border-left: 0; border-top: 1px solid var(--line); } }
+  @media (max-width: 800px) { #ghost { width: 150px; padding: 6px 8px; } #ghost canvas { height: 104px; } #gtext { font-size: 11.5px; } .hold { font-size: 12px; } #hud { display: none; } html, body { overflow: auto; height: auto; } #app { grid-template-columns: minmax(0,1fr); height: auto; } #stage { grid-template-rows: 560px 380px; } #panel { border-left: 0; } }
   #view { position: relative; min-width: 0; }
   #view canvas { display: block; }
   #hud { position: absolute; left: 14px; bottom: 12px; font-size: 12px; color: var(--dim); pointer-events: none; line-height: 1.6; }
   #hud b { color: var(--cyan); font-weight: normal; }
-  #status { position: absolute; left: 14px; top: 12px; font-family: Orbitron; font-weight: 800; letter-spacing: .2em; font-size: 14px; }
+  #status { position: absolute; left: 14px; top: 12px; font-family: Orbitron, sans-serif; font-weight: 800; letter-spacing: .2em; font-size: 14px; }
   #status.solved { color: var(--cyan); text-shadow: 0 0 12px rgba(0,229,255,.6); }
   #status.scrambled { color: var(--amber); }
-  #pending { position: absolute; right: 14px; top: 12px; color: var(--amber); font-size: 13px; }
+  #pending { position: absolute; left: 14px; top: 36px; color: var(--amber); font-size: 13px; }
   #panel { background: var(--panel); border-left: 1px solid var(--line); padding: 14px 16px 30px; overflow-y: auto; }
-  h1 { font-family: Orbitron; font-weight: 800; font-size: 15px; letter-spacing: .18em; color: var(--cyan); margin: 0; }
+  h1 { font-family: Orbitron, sans-serif; font-weight: 800; font-size: 15px; letter-spacing: .18em; color: var(--cyan); margin: 0; }
   .sub { color: var(--dim); font-size: 11px; margin: 2px 0 12px; letter-spacing: .08em; }
-  h2 { font-family: Orbitron; font-weight: 500; font-size: 10.5px; letter-spacing: .22em; color: var(--dim);
+  h2 { font-family: Orbitron, sans-serif; font-weight: 500; font-size: 10.5px; letter-spacing: .22em; color: var(--dim);
        margin: 16px 0 7px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
   .moves { display: grid; grid-template-columns: 22px repeat(3, 1fr); gap: 5px; align-items: center; }
   .chip { width: 14px; height: 14px; border-radius: 3px; border: 1px solid #000; }
@@ -65,16 +109,32 @@
 </head>
 <body>
 <div id="app">
-  <div id="view">
+  <div id="stage"><div id="view">
     <div id="status" class="solved">SOLVED</div>
     <div id="pending"></div>
+    <svg id="guide" aria-hidden="true"><path id="gU"/><path id="gUt" class="tip"/><path id="gF"/><path id="gFt" class="tip"/></svg>
+    <div class="hold" id="hU">White center on top</div><div class="hold" id="hF">Green center facing you</div>
+    <div id="vbtns"><button id="holdBtn" aria-pressed="true">Holding guide</button><button id="homeBtn">Reset view</button></div>
+    <div id="ghost"><canvas id="gcv" aria-hidden="true"></canvas><div id="gname"></div><div id="gtext" aria-live="off"></div></div>
     <div id="hud"><b>drag</b> orbit &nbsp; <b>wheel</b> zoom &nbsp; <b>u r f d l b</b> turn &nbsp; <b>shift</b> = ' &nbsp; <b>2</b>+face = half &nbsp; <b>backspace</b> undo</div>
   </div>
+  <div id="ringbox"><svg id="ring" role="img" aria-label="Ring map: all 54 stickers at the crossings of nine circles"></svg><div class="cap">Ring map. A turn slides 12 stickers along one circle.</div></div></div>
   <div id="panel">
-    <h1>CUBE_TRACKER // MK1</h1>
-    <div class="sub">3×3×3 · 6 faces × 9 stickers · HTM · tables from cube_core.py</div>
+    <h1>CUBE LAB</h1>
+    <div class="sub"><a href="index.html">Front page</a> &nbsp; <a href="genealogy.html">ML genealogy</a></div>
+
+    <h2>HOW SOLVED</h2>
+    <div class="score"><div><span>Entropy, bits</span><output id="oS"></output></div><div><span>Solved</span><output id="oP"></output></div><div><span>Moves away</span><output id="oD"></output></div></div>
+
+    <h2>SOLVER</h2>
+    <div class="row"><button id="photoBtn">READ MY CUBE</button><button id="findBtn" class="primary">FIND SOLUTION</button></div>
+    <div class="row" id="playRow" hidden><button id="playBtn" class="primary">PLAY ALL</button><button id="backBtn">BACK</button><button id="stepBtn">NEXT MOVE</button></div>
+    <div class="seq" id="solOut" hidden></div>
+    <p class="note" id="solMsg"></p>
+    <p class="note" id="openApp" hidden><a href="http://127.0.0.1:5057/cube3d.html">Open the page with the trained solver</a> (works once start_lab.bat is running)</p>
 
     <h2>MOVES</h2>
+    <p class="note" style="margin:0 0 8px">Point at a move to see it on the small cube. Plain letter: clockwise. ' : counter-clockwise. 2 : half turn.</p>
     <div class="moves" id="movegrid"></div>
 
     <h2>SEQUENCE</h2>
@@ -83,7 +143,7 @@
       <button id="scrBtn">SCRAMBLE</button><input type="number" id="scrN" value="20" min="1" max="200">
       <label><input type="checkbox" id="scrAnim" checked> animate</label>
     </div>
-    <div class="row"><button id="undoBtn">UNDO</button><button id="solveBtn">SOLVE (inverse)</button><button id="resetBtn">RESET</button></div>
+    <div class="row"><button id="undoBtn">UNDO</button><button id="solveBtn">RETRACE</button><button id="resetBtn">RESET</button></div>
     <div class="row"><label style="flex:0 0 58px">speed</label><input type="range" id="speed" min="0" max="600" value="180"><label id="speedVal" style="flex:0 0 52px;text-align:right">180ms</label></div>
     <div id="msg"></div>
 
@@ -103,7 +163,20 @@
   </div>
 </div>
 
+<dialog id="photo" aria-label="Read my cube">
+  <h1>READ MY CUBE</h1>
+  <p>Take 6 photos, one per side, in any order and any rotation. Fill the frame with the side, avoid glare, and use the same light for all six. The photos stay on this device.</p>
+  <div class="row" style="flex-wrap:wrap"><label class="btn" for="pics" style="flex:0 0 auto">CHOOSE PHOTOS</label><input type="file" id="pics" accept="image/*" multiple>
+    <button id="handBtn" style="flex:0 0 auto">ENTER BY HAND</button><button id="clearPics" style="flex:0 0 auto">CLEAR</button></div>
+  <p class="note">Drag the four corners onto the corners of the side. To fix a sticker, pick a color here and click it. Dashed stickers are the least certain.</p>
+  <div id="palette" role="group" aria-label="Color to paint"></div>
+  <div id="slots"></div>
+  <p id="pmsg" aria-live="polite"></p>
+  <div class="row" style="justify-content:flex-end"><button id="nextFit" hidden style="flex:0 0 auto">NEXT FIT</button><button id="closePhoto" style="flex:0 0 auto">CANCEL</button><button id="usePhoto" class="primary" disabled style="flex:0 0 auto">USE THIS CUBE</button></div>
+</dialog>
+
 <script type="application/json" id="tables">__CUBE_TABLES__</script>
+<script type="application/json" id="sbits">__S_BITS__</script>
 
 <script type="module">
 import * as THREE from 'three';
@@ -246,12 +319,53 @@ function labelSprite(text) {
 }
 FACE_NORMAL.forEach((n, f) => { const s = labelSprite(FACES[f]); s.position.set(n[0] * 2.25, n[1] * 2.25, n[2] * 2.25); scene.add(s); });
 
+// ------------------------------------------------------------------ ring map
+// Three families of three concentric circles, one family per axis; circle radius = R - delta * layer.
+// Every sticker lies on exactly two layers' rings, so it sits where those two circles cross. Two circles cross
+// twice: the inner point is the U/R/F sticker, the outer one its D/L/B partner. Built from the sticker geometry in
+// cube_core.py. Idea for the 2D view credited in CREDITS.md (Adam White's RubiksCubeControlWpf and its source).
+const RC = [90, 210, 330].map(a => [Math.cos(a * Math.PI / 180) / Math.sqrt(3), -Math.sin(a * Math.PI / 180) / Math.sqrt(3)]);
+const RR = 1.0, RD = 0.17;
+const RPOS = T.facelets.map(f => {
+  const ax = f.normal.findIndex(v => v), [a, b] = [0, 1, 2].filter(i => i !== ax), ra = RR - RD * f.pos[a], rb = RR - RD * f.pos[b];
+  const dx = RC[b][0] - RC[a][0], dy = RC[b][1] - RC[a][1], D = Math.hypot(dx, dy), t = (ra * ra - rb * rb + D * D) / (2 * D), h = Math.sqrt(ra * ra - t * t);
+  const q = [RC[a][0] + dx / D * t, RC[a][1] + dy / D * t], c = [1, -1].map(k => [q[0] - k * h * dy / D, q[1] + k * h * dx / D]).sort((u, v) => Math.hypot(...u) - Math.hypot(...v));
+  return c[f.normal[ax] > 0 ? 0 : 1];
+});
+const ringSvg = document.getElementById('ring'), SVGNS = 'http://www.w3.org/2000/svg';
+const sv = (n, a) => { const e = document.createElementNS(SVGNS, n); for (const k in a) e.setAttribute(k, a[k]); ringSvg.appendChild(e); return e; };
+ringSvg.setAttribute('viewBox', '-1.72 -1.79 3.44 3.3');
+const ringLines = {};
+for (let a = 0; a < 3; a++) for (const l of [-1, 0, 1]) ringLines[a + ',' + l] = sv('circle', { cx: RC[a][0], cy: RC[a][1], r: RR - RD * l, fill: 'none', stroke: '#1c5a6b', 'stroke-width': .008 });
+FACES.split('').forEach((f, i) => { const c = RPOS[9 * i + 4], r = Math.hypot(...c), k = (r + (i < 3 ? .3 : .43)) / r; sv('text', { x: c[0] * (i < 3 ? (r - .37) / r : k), y: c[1] * (i < 3 ? (r - .37) / r : k) + .022 }).textContent = f; });
+const ringDots = RPOS.map((p, i) => sv('circle', { cx: p[0], cy: p[1], r: .064, stroke: '#02060a', 'stroke-width': .012 }));
+function ringPaint() { ringDots.forEach((d, i) => { d.setAttribute('fill', CSS[state[i]]); d.setAttribute('cx', RPOS[i][0]); d.setAttribute('cy', RPOS[i][1]); }); Object.values(ringLines).forEach(l => { l.setAttribute('stroke', '#1c5a6b'); l.setAttribute('stroke-width', .008); }); }
+function ringFrames(m) {                  // per moving sticker: [index, centre, start angle, sweep, start radius, end radius]
+  const n = FACE_NORMAL[Math.floor(m / 3)], ax = n.findIndex(v => v), amt = m % 3 + 1, own = 9 * Math.floor(m / 3) + 4, out = [];
+  const quarters = amt === 3 ? -1 : amt, sgn = n[ax] > 0 ? 1 : -1;   // + layers run one way round their circle, - layers the other
+  ringLines[ax + ',' + n[ax]].setAttribute('stroke', '#00e5ff'); ringLines[ax + ',' + n[ax]].setAttribute('stroke-width', .016);
+  PERMS[m].forEach((src, dst) => {
+    if (src === dst) return;
+    const onFace = Math.floor(src / 9) === Math.floor(m / 3), c = onFace ? RPOS[own] : RC[ax];
+    const A = Math.atan2(RPOS[src][1] - c[1], RPOS[src][0] - c[0]), B = Math.atan2(RPOS[dst][1] - c[1], RPOS[dst][0] - c[0]);
+    const dir = onFace ? ringSpin[Math.floor(m / 3)] * quarters : sgn * quarters * RINGDIR;
+    let sw = (B - A) % (2 * Math.PI); if (dir > 0 && sw <= 0) sw += 2 * Math.PI; if (dir < 0 && sw >= 0) sw -= 2 * Math.PI;
+    out.push([src, c, A, sw, Math.hypot(RPOS[src][0] - c[0], RPOS[src][1] - c[1]), Math.hypot(RPOS[dst][0] - c[0], RPOS[dst][1] - c[1])]);
+  });
+  return out;
+}
+// turning direction on screen, read off the tables: one quarter turn is the short way round (under half a circle)
+const shortWay = (c, i, j) => { let d = Math.atan2(RPOS[j][1] - c[1], RPOS[j][0] - c[0]) - Math.atan2(RPOS[i][1] - c[1], RPOS[i][0] - c[0]); d = ((d + 3 * Math.PI) % (2 * Math.PI)) - Math.PI; return Math.sign(d); };
+const netTurn = (m, c, keep) => PERMS[m].reduce((t, src, dst) => t + (src !== dst && keep(src) ? shortWay(c, src, dst) : 0), 0);
+const RINGDIR = Math.sign(netTurn(0, RC[1], i => i >= 9));
+const ringSpin = [0, 1, 2, 3, 4, 5].map(f => Math.sign(netTurn(3 * f, RPOS[9 * f + 4], i => Math.floor(i / 9) === f)));
+
 // ------------------------------------------------------------------ animation queue
 // The animation is cosmetic: the layer is rotated visually, then every piece snaps back to its
 // home transform and the stickers are recoloured from the permuted state.
 const queue = [];
 let anim = null;
-let speedMs = 180;
+let speedMs = 180, finding = false, halfPending = false;
 
 function enqueue(m, record = true) { queue.push({ m, record }); if (!anim) startNext(); refreshButtons(); }
 
@@ -264,13 +378,14 @@ function startNext() {
   for (const o of members) pivot.attach(o.obj);
   anim = { m, record, pivot, members, axis: new THREE.Vector3(n[0], n[1], n[2]),
            angle: amt === 3 ? Math.PI / 2 : -amt * Math.PI / 2,     // clockwise from outside = -90 deg about the normal
-           t0: performance.now(), dur: speedMs * (amt === 2 ? 1.5 : 1) };
+           ring: ringFrames(m), t0: performance.now(), dur: speedMs * (amt === 2 ? 1.5 : 1) };
   if (anim.dur <= 0) finishAnim();
 }
 
 function setAnimProgress(u) {
   const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
   anim.pivot.quaternion.setFromAxisAngle(anim.axis, anim.angle * e);
+  for (const [i, c, A, sw, r0, r1] of anim.ring) { const a = A + sw * e, r = r0 + (r1 - r0) * e; ringDots[i].setAttribute('cx', c[0] + r * Math.cos(a)); ringDots[i].setAttribute('cy', c[1] + r * Math.sin(a)); }
 }
 
 function finishAnim() {
@@ -284,6 +399,36 @@ function finishAnim() {
   startNext();
 }
 
+// ------------------------------------------------------------------ score + small exact solver (up to 7 moves)
+const SB = JSON.parse(document.getElementById('sbits').textContent), SMAX = SB[20], keyOf = s => s.join('');
+let BALL = null;
+function* spread(start, depth) {
+  const seen = new Set([keyOf(start)]); let fr = [[start, []]]; yield [0, fr];
+  for (let d = 1; d <= depth; d++) { const nx = []; for (const [s, w] of fr) for (let m = 0; m < 18; m++) { const t = applyPerm(s, m), k = keyOf(t); if (!seen.has(k)) { seen.add(k); nx.push([t, [...w, m]]); } } fr = nx; yield [d, fr]; }
+}
+function exactSolve(s) {                  // shortest solution if it has at most 7 moves, else null
+  if (!BALL) { BALL = new Map(); for (const [, fr] of spread(SOLVED, 4)) for (const [x, w] of fr) BALL.set(keyOf(x), w); }
+  for (const [, fr] of spread(s, 3)) {
+    let best = null; for (const [x, w] of fr) { const b = BALL.get(keyOf(x)); if (b && (!best || w.length + b.length < best.length)) best = [...w, ...invert(b)]; }
+    if (best) return best;
+  }
+  return null;
+}
+let origin = 'solved';                    // 'solved': history starts at solved. 'photo': an imported state, history unknown
+let solution = null, solAll = null, solKeys = [];   // moves still to do, the whole solution, the states along it
+const proven = new Map();                 // state -> distance proven by the local server
+function scoreNow() {
+  const ex = exactSolve(state), known = proven.get(keyOf(state)), lo = ex ? ex.length : known || 8;
+  const hi = ex || known ? lo : Math.max(8, origin === 'solved' ? Math.min(20, reduceMoves(history).length) : 20);
+  return [lo, hi];
+}
+function showScore() {
+  const [lo, hi] = scoreNow(), a = SB[lo], b = SB[hi], pc = v => Math.max(0, 100 * (1 - v / SMAX));
+  $('oS').textContent = lo === hi ? a.toFixed(2) : `${a.toFixed(0)}–${b.toFixed(0)}`;
+  $('oP').textContent = lo === hi ? pc(a).toFixed(1) + '%' : `${pc(b).toFixed(0)}–${pc(a).toFixed(0)}%`;
+  $('oD').textContent = lo === hi ? lo : `${lo}–${hi}`;
+}
+
 function applyInstant(moves) { for (const m of moves) { state = applyPerm(state, m); history.push(m); } paint(); }
 const busy = () => !!anim || queue.length > 0;
 
@@ -291,13 +436,27 @@ const busy = () => !!anim || queue.length > 0;
 const $ = id => document.getElementById(id);
 const msg = (t, cls = '') => { $('msg').textContent = t; $('msg').className = cls; };
 
+// what a move means, in words, with the cube held white on top and green in front (directions checked against the tables)
+const FACEWORD = ['Top layer', 'Right side', 'Front side', 'Bottom layer', 'Left side', 'Back side'];
+const EDGEWAY = [['Its front edge moves', 'left', 'right'], ['Its front edge moves', 'up', 'down'], ['Its top edge moves', 'right', 'left'],
+                 ['Its front edge moves', 'right', 'left'], ['Its front edge moves', 'down', 'up'], ['Its top edge moves', 'left', 'right']];
+function moveText(m) {
+  const f = Math.floor(m / 3), k = m % 3, [e, cw, ccw] = EDGEWAY[f];
+  return k === 1 ? `${FACEWORD[f]}, half turn. Either direction works.` : `${FACEWORD[f]}, quarter turn. ${e} ${k ? ccw : cw}.`;
+}
+let hoverMove = null;
+function explain(el, m) {
+  const on = () => { hoverMove = m; }, off = () => { if (hoverMove === m) hoverMove = null; };
+  el.addEventListener('pointerenter', on); el.addEventListener('focus', on); el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') off(); }); el.addEventListener('blur', off);
+}
+
 const grid2 = $('movegrid');
 for (let f = 0; f < 6; f++) {
   const chip = document.createElement('div'); chip.className = 'chip'; chip.style.background = CSS[f];
   grid2.appendChild(chip);
   for (let k = 0; k < 3; k++) {
     const m = 3 * f + k, b = document.createElement('button');
-    b.textContent = NAMES[m]; b.onclick = () => enqueue(m);
+    b.textContent = NAMES[m]; b.onclick = () => enqueue(m); explain(b, m); b.setAttribute('aria-label', `${NAMES[m]}: ${moveText(m)}`);
     grid2.appendChild(b);
   }
 }
@@ -333,14 +492,19 @@ function paint() {
   $('pathRed').textContent = fmt(red); $('lenRed').textContent = red.length;
   $('pathInv').textContent = fmt(invert(red)); $('lenInv').textContent = red.length;
   $('pathRaw').scrollTop = 1e6;
+  ringPaint(); showScore();
+  if (solAll) { const i = solKeys.indexOf(keyOf(state)); if (i < 0) showSolution(null); else { solution = solAll.slice(i); solChips(i); } }
   refreshButtons();
 }
 
 function refreshButtons() {
   const b = busy();
   $('undoBtn').disabled = b || !history.length;
-  $('solveBtn').disabled = b || isSolved(state);
-  $('expBtn').disabled = b;
+  $('solveBtn').disabled = b || isSolved(state) || origin !== 'solved';
+  $('photoBtn').disabled = b; $('findBtn').disabled = b || finding || isSolved(state);
+  $('playBtn').disabled = $('stepBtn').disabled = b || !solution || !solution.length;
+  $('backBtn').disabled = b || !solAll || solution.length === solAll.length;
+  $('expBtn').disabled = b || origin !== 'solved';
   $('pending').textContent = queue.length ? `queue ${queue.length}` : (halfPending ? 'half-turn: press a face' : '');
 }
 
@@ -372,9 +536,183 @@ $('solveBtn').onclick = () => { if (!busy()) invert(reduceMoves(history)).forEac
 $('resetBtn').onclick = () => {
   queue.length = 0;
   if (anim) { for (const o of anim.members) { scene.attach(o.obj); o.obj.position.copy(o.homePos); o.obj.quaternion.copy(o.homeQuat); } scene.remove(anim.pivot); anim = null; }
-  state = SOLVED.slice(); history = []; paint(); msg('reset');
+  state = SOLVED.slice(); history = []; origin = 'solved'; showSolution(null); paint(); msg('reset');
 };
 $('speed').oninput = e => { speedMs = +e.target.value; $('speedVal').textContent = speedMs ? `${speedMs}ms` : 'instant'; };
+
+// ------------------------------------------------------------------ solver: local server if running, else exact to 7 moves
+let server = null;
+async function findServer() {
+  if (!location.protocol.startsWith('http')) return;
+  try { const r = await fetch('api/status', { cache: 'no-store' }); if (r.ok && (r.headers.get('content-type') || '').includes('json')) server = await r.json(); } catch (e) { /* static hosting */ }
+}
+const solMsg = (t, c = '') => { $('solMsg').textContent = t; $('solMsg').className = 'note ' + c; };
+function showSolution(ms, text) {
+  solution = solAll = ms; solKeys = [];
+  if (ms) { let t = state; solKeys = [keyOf(t)]; for (const m of ms) { t = applyPerm(t, m); solKeys.push(keyOf(t)); } }
+  $('solOut').hidden = $('playRow').hidden = !ms; $('solOut').replaceChildren();
+  (ms || []).forEach((m, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = NAMES[m]; b.title = moveText(m); explain(b, m); b.onclick = () => { hoverMove = m; }; b.setAttribute('aria-label', `move ${i + 1}, ${NAMES[m]}: ${moveText(m)}`); $('solOut').append(b); });
+  if (ms) solChips(0);
+  if (text) solMsg(text, 'ok'); else if (!ms) idleMsg();
+  refreshButtons();
+}
+function solChips(pos) { [...$('solOut').children].forEach((b, i) => { b.className = i < pos ? 'done' : i === pos ? 'now' : ''; }); }
+const idleMsg = () => { $('openApp').hidden = !!server; return solMsg(server ? `Trained solver ready (${server.model}, ${server.device}).` : 'This page alone solves cubes up to 7 moves away. For any cube, double-click start_lab.bat in the project folder.'); };
+function acceptSolution(ms, text) {       // the inverse of a solution is a path from solved, so the whole page works again
+  let t = state; for (const m of ms) t = applyPerm(t, m);
+  if (!isSolved(t)) { solMsg('That answer does not solve this cube, so it was rejected.', 'bad'); return; }
+  if (origin !== 'solved' || ms.length < reduceMoves(history).length) { history = invert(ms); origin = 'solved'; }
+  paint(); showSolution(ms, text);
+}
+$('findBtn').onclick = async () => {
+  if (busy()) return;
+  const ex = exactSolve(state);
+  if (ex) return acceptSolution(ex, `${ex.length} move${ex.length === 1 ? '' : 's'}. Proven shortest.`);
+  if (!server) await findServer();
+  if (!server) return solMsg('More than 7 moves away, so this needs the trained solver. Double-click start_lab.bat in the project folder; it opens a page that can solve this. Load your cube again there.', 'bad');
+  const key = keyOf(state), t0 = performance.now(); finding = true; refreshButtons();
+  const tick = setInterval(() => solMsg(`Searching ... ${((performance.now() - t0) / 1000).toFixed(0)} s (gives up after about ${server.max_secs} s)`), 250);
+  try {
+    const r = await fetch('api/solve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ facelets: faceletString(state) }) });
+    const j = await r.json(); clearInterval(tick); finding = false;
+    if (!r.ok) solMsg(j.error || 'The solver failed.', 'bad');
+    else if (key !== keyOf(state)) solMsg('The cube changed while searching. Try again.', 'bad');
+    else { const ms = parseSeq(j.moves); if (j.optimal) { let t = state; ms.forEach((m, i) => { proven.set(keyOf(t), ms.length - i); t = applyPerm(t, m); }); }
+      acceptSolution(ms, `${j.length} moves in ${j.secs.toFixed(1)} s. ${j.optimal ? 'Proven shortest.' : `Checked, but maybe not the shortest (at least ${j.d_lo} are needed).`}`); }
+  } catch (e) { clearInterval(tick); finding = false; server = null; solMsg('Lost contact with the local solver. Is app.py still running?', 'bad'); }
+  refreshButtons();
+};
+$('playBtn').onclick = () => { if (busy() || !solution) return; const ms = solution; ms.forEach(m => enqueue(m)); };
+$('stepBtn').onclick = () => { if (!busy() && solution && solution.length) enqueue(solution[0]); };
+$('backBtn').onclick = () => { if (!busy() && solAll && solution.length < solAll.length) enqueue(INV[solAll[solAll.length - solution.length - 1]], false); };
+
+// ------------------------------------------------------------------ photos -> cube state (runs entirely in this page)
+const ROT = [6, 3, 0, 7, 4, 1, 8, 5, 2];  // 3x3 grid turned a quarter clockwise
+const EDGESETS = EDGES.map(e => e.map(i => SOLVED[i])), CORNSETS = CORNERS.map(c => c.map(i => SOLVED[i]));
+const parity = p => { let n = 0; for (let i = 0; i < p.length; i++) for (let j = i + 1; j < p.length; j++) if (p[i] > p[j]) n ^= 1; return n; };
+function legal(s) {                       // same rules as cube_core.is_legal; '' if the cube can really exist
+  const n = [0, 0, 0, 0, 0, 0]; for (const c of s) { if (!(c >= 0 && c < 6)) return 'some stickers have no color'; n[c]++; }
+  if (n.some(v => v !== 9)) return 'each color must appear 9 times';
+  if ([0, 1, 2, 3, 4, 5].some(f => s[9 * f + 4] !== f)) return 'the centers are in the wrong places';
+  const cp = [], ep = []; let tw = 0, fl = 0;
+  for (const slot of EDGES) { const [a, b] = slot.map(i => s[i]); const k = EDGESETS.findIndex(e => (e[0] === a && e[1] === b) || (e[0] === b && e[1] === a)); if (k < 0) return 'an edge has an impossible color pair'; ep.push(k); if (EDGESETS[k][0] !== a) fl++; }
+  for (const slot of CORNERS) { const c = slot.map(i => s[i]); let k = -1, t = 0; for (let q = 0; q < 8 && k < 0; q++) for (t = 0; t < 3; t++) if (CORNSETS[q].every((v, i) => v === c[(i + t) % 3])) { k = q; break; } if (k < 0) return 'a corner has an impossible color set'; cp.push(k); tw += t; }
+  if (new Set(cp).size < 8 || new Set(ep).size < 12) return 'the same piece appears twice';
+  if (tw % 3) return 'a corner is twisted'; if (fl % 2) return 'an edge is flipped';
+  return parity(cp) === parity(ep) ? '' : 'two pieces are swapped';
+}
+function fitFaces(grids) {                // grids: 6 arrays of 9 colors, any order, any rotation -> all real cubes that fit
+  const by = Array(6); for (const g of grids) by[g[4]] = g;
+  if ([0, 1, 2, 3, 4, 5].some(f => !by[f])) return { fits: [], why: 'two sides have the same center color' };
+  const n = [0, 0, 0, 0, 0, 0]; grids.flat().forEach(c => { if (c >= 0) n[c]++; });
+  if (n.some(v => v !== 9)) return { fits: [], why: 'each color must appear 9 times. Now: ' + n.map((v, i) => `${COLN[i]} ${v}`).join(', ') };
+  const turns = by.map(g => { const r = [g]; for (let i = 0; i < 3; i++) r.push(ROT.map(k => r[i][k])); return r; });
+  const found = new Map();
+  for (let q = 0; q < 4096; q++) { const s = []; let cost = 0; for (let f = 0; f < 6; f++) { const t = (q >> (2 * f)) & 3; s.push(...turns[f][t]); cost += t ? 1 : 0; } if (!legal(s)) { const k = keyOf(s); if (!found.has(k) || found.get(k).cost > cost) found.set(k, { s, cost }); } }
+  return { fits: [...found.values()].sort((a, b) => a.cost - b.cost).map(x => x.s), why: 'no way of turning these six sides makes a real cube' };
+}
+const COLN = ['white', 'red', 'green', 'yellow', 'orange', 'blue'];
+const lin = v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
+function lab([r, g, b]) {
+  r = lin(r); g = lin(g); b = lin(b); const f = t => t > .008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+  const x = f((.4124 * r + .3576 * g + .1805 * b) / .9505), y = f(.2126 * r + .7152 * g + .0722 * b), z = f((.0193 * r + .1192 * g + .9505 * b) / 1.089);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+const dist = (p, q) => .25 * (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;   // brightness counts less than hue
+function hungarian(a) {                   // square cost matrix -> column for each row
+  const n = a.length, u = Array(n + 1).fill(0), v = Array(n + 1).fill(0), p = Array(n + 1).fill(0), way = Array(n + 1).fill(0);
+  for (let i = 1; i <= n; i++) {
+    p[0] = i; let j0 = 0; const mn = Array(n + 1).fill(Infinity), used = Array(n + 1).fill(false);
+    do { used[j0] = true; const i0 = p[j0]; let d = Infinity, j1 = 0;
+      for (let j = 1; j <= n; j++) if (!used[j]) { const c = a[i0 - 1][j - 1] - u[i0] - v[j]; if (c < mn[j]) { mn[j] = c; way[j] = j0; } if (mn[j] < d) { d = mn[j]; j1 = j; } }
+      for (let j = 0; j <= n; j++) if (used[j]) { u[p[j]] += d; v[j] -= d; } else mn[j] -= d; j0 = j1;
+    } while (p[j0]); do { const j1 = way[j0]; p[j0] = p[j1]; j0 = j1; } while (j0);
+  }
+  const r = Array(n); for (let j = 1; j <= n; j++) r[p[j] - 1] = j - 1; return r;
+}
+const REF = [[240, 240, 240], [185, 20, 35], [0, 155, 75], [250, 215, 0], [255, 95, 10], [0, 70, 175]].map(lab);
+function* perms(a) { if (!a.length) yield []; else for (let i = 0; i < a.length; i++) for (const r of perms([...a.slice(0, i), ...a.slice(i + 1)])) yield [a[i], ...r]; }
+function classify(rgb) {                  // 6 x 9 measured colors -> colors 0..5, each used exactly 9 times, and a certainty per sticker
+  const L = rgb.map(f => f.map(lab)), flat = L.flat(); let ref = L.map(f => f[4]), asg = null;
+  for (let pass = 0; pass < 4; pass++) {  // groups start at the six centers, then move to the mean of their members
+    const cost = flat.map((p, i) => Array.from({ length: 54 }, (_, j) => { const g = Math.floor(j / 9); return i % 9 === 4 ? (Math.floor(i / 9) === g ? 0 : 1e9) : dist(p, ref[g]); }));
+    asg = hungarian(cost).map(j => Math.floor(j / 9));
+    ref = ref.map((_, g) => { const m = flat.filter((_, i) => asg[i] === g); return [0, 1, 2].map(k => m.reduce((t, x) => t + x[k], 0) / m.length); });
+  }
+  let best = Infinity, name = null;
+  for (const p of perms([0, 1, 2, 3, 4, 5])) { const c = p.reduce((t, col, g) => t + dist(ref[g], REF[col]), 0); if (c < best) { best = c; name = p; } }
+  const sure = flat.map((p, i) => { const d = ref.map(r => Math.sqrt(dist(p, r))), own = d[asg[i]]; return Math.min(...d.filter((_, g) => g !== asg[i])) - own; });
+  return { colors: L.map((_, f) => asg.slice(9 * f, 9 * f + 9).map(g => name[g])), sure: L.map((_, f) => sure.slice(9 * f, 9 * f + 9)) };
+}
+function quadPoint(q, x, y) {             // unit square -> photo, perspective-correct. q: corners TL TR BR BL
+  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q, dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+  const D = dx1 * dy2 - dx2 * dy1, g = (dx3 * dy2 - dx2 * dy3) / D, h = (dx1 * dy3 - dx3 * dy1) / D, w = g * x + h * y + 1;
+  return [((x1 - x0 + g * x1) * x + (x3 - x0 + h * x3) * y + x0) / w, ((y1 - y0 + g * y1) * x + (y3 - y0 + h * y3) * y + y0) / w];
+}
+let slots = [], brush = 0, fits = [], fitIx = 0;
+function measure(sl) {                    // median color of a small patch in the middle of each sticker
+  const d = sl.data;
+  return Array.from({ length: 9 }, (_, i) => {
+    const ch = [[], [], []];
+    for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) { const [x, y] = quadPoint(sl.quad, (i % 3 + .5 + a * .055) / 3, (Math.floor(i / 3) + .5 + b * .055) / 3), X = Math.round(x), Y = Math.round(y);
+      if (X < 0 || Y < 0 || X >= d.width || Y >= d.height) continue; const o = 4 * (Y * d.width + X); for (let k = 0; k < 3; k++) ch[k].push(d.data[o + k]); }
+    return ch.map(c => c.length ? c.sort((p, q) => p - q)[c.length >> 1] : 0);
+  });
+}
+function drawSlot(sl) {
+  if (!sl.img) return; const g = sl.canvas.getContext('2d'), w = sl.canvas.width; g.drawImage(sl.img, 0, 0, w, sl.canvas.height);
+  g.strokeStyle = '#00e5ff'; g.lineWidth = w / 160; g.beginPath(); for (let k = 0; k <= 3; k++) { let a = quadPoint(sl.quad, k / 3, 0), b = quadPoint(sl.quad, k / 3, 1); g.moveTo(...a); g.lineTo(...b); a = quadPoint(sl.quad, 0, k / 3); b = quadPoint(sl.quad, 1, k / 3); g.moveTo(...a); g.lineTo(...b); } g.stroke();
+  for (const c of sl.quad) { g.beginPath(); g.arc(...c, w / 32, 0, 7); g.fillStyle = '#ffb000'; g.fill(); g.lineWidth = w / 200; g.strokeStyle = '#000'; g.stroke(); }
+}
+function readSlots(repaint = true) {
+  const ph = slots.filter(s => s.img);
+  if (ph.length === 6 && slots.length === 6) { const r = classify(slots.map(measure)); slots.forEach((s, i) => { s.colors = r.colors[i].map((c, k) => s.fixed[k] ?? c); s.sure = r.sure[i]; }); }
+  else if (ph.length) slots.forEach(s => { s.colors = Array.from({ length: 9 }, (_, k) => s.fixed[k] ?? -1); });
+  checkSlots(); if (repaint) paintCells();
+}
+function paintCells() {
+  const all = slots.flatMap(s => s.sure || []).sort((a, b) => a - b), cut = all.length === 54 ? all[4] : -Infinity;
+  slots.forEach(s => s.cells.forEach((b, k) => { const c = s.colors[k]; b.style.background = c < 0 ? '#22333b' : CSS[c]; b.className = s.sure && s.fixed[k] === undefined && k !== 4 && s.sure[k] <= cut ? 'low' : ''; b.setAttribute('aria-label', `sticker ${k + 1}: ${c < 0 ? 'not set' : COLN[c]}`); }));
+}
+function checkSlots() {
+  fits = []; fitIx = 0; const say = (t, c) => { $('pmsg').textContent = t; $('pmsg').className = c || ''; };
+  if (!slots.length) say(''); else if (slots.length < 6) say(`${slots.length} of 6 sides. Add ${6 - slots.length} more.`);
+  else if (slots.some(s => s.colors.some(c => c < 0))) say(`${slots.flatMap(s => s.colors).filter(c => c < 0).length} stickers still need a color.`);
+  else { const r = fitFaces(slots.map(s => s.colors)); fits = r.fits;
+    if (!fits.length) say(`Not a real cube yet: ${r.why}. Check the dashed stickers first; red and orange are easy to mix up.`, 'bad');
+    else say(fits.length === 1 ? 'This is a real cube, and only one arrangement of these sides fits.' : `${fits.length} arrangements of these sides fit. Pick one, then compare the 3D view with your cube. If it differs, come back and try the next.`, 'ok'); }
+  $('usePhoto').disabled = !fits.length; $('nextFit').hidden = fits.length < 2; $('nextFit').textContent = `FIT 1 OF ${fits.length}`;
+}
+function addSlot(img) {
+  const el = document.createElement('div'), sl = { el, img, colors: Array(9).fill(-1), fixed: {}, sure: null, cells: [] }; el.className = 'slot';
+  if (img) {
+    const k = Math.min(1, 640 / Math.max(img.width, img.height)), w = Math.round(img.width * k), h = Math.round(img.height * k), cv = document.createElement('canvas'); cv.width = w; cv.height = h; sl.canvas = cv; el.append(cv);
+    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, w, h); sl.data = g.getImageData(0, 0, w, h);
+    const m = .39 * Math.min(w, h), cx = w / 2, cy = h / 2; sl.quad = [[cx - m, cy - m], [cx + m, cy - m], [cx + m, cy + m], [cx - m, cy + m]];
+    const at = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * w, (e.clientY - r.top) / r.height * h]; }; let grab = -1;
+    cv.onpointerdown = e => { const p = at(e), d = sl.quad.map(c => Math.hypot(c[0] - p[0], c[1] - p[1])); grab = d.indexOf(Math.min(...d)); cv.setPointerCapture(e.pointerId); };
+    cv.onpointermove = e => { if (grab < 0) return; const p = at(e); sl.quad[grab] = [Math.max(0, Math.min(w, p[0])), Math.max(0, Math.min(h, p[1]))]; drawSlot(sl); };
+    cv.onpointerup = cv.onpointercancel = () => { if (grab >= 0) { grab = -1; readSlots(); } }; drawSlot(sl);
+  }
+  const cells = document.createElement('div'); cells.className = 'cells';
+  for (let k = 0; k < 9; k++) { const b = document.createElement('button'); b.type = 'button'; b.onclick = () => { sl.fixed[k] = brush; sl.colors[k] = brush; checkSlots(); paintCells(); }; cells.append(b); sl.cells.push(b); }
+  el.append(cells); $('slots').append(el); slots.push(sl); return sl;
+}
+function clearSlots() { slots = []; $('slots').replaceChildren(); checkSlots(); }
+$('photoBtn').onclick = () => { $('photo').showModal(); };
+$('closePhoto').onclick = () => $('photo').close();
+$('clearPics').onclick = clearSlots;
+$('handBtn').onclick = () => { clearSlots(); for (let f = 0; f < 6; f++) { const s = addSlot(null); s.fixed[4] = s.colors[4] = f; } checkSlots(); paintCells(); };
+$('pics').onchange = async e => {
+  const files = [...e.target.files]; e.target.value = ''; if (slots.some(s => !s.img)) clearSlots();
+  for (const f of files) { if (slots.length >= 6) { $('pmsg').textContent = 'Only 6 photos are needed. Press CLEAR to start again.'; $('pmsg').className = 'bad'; return; }
+    try { addSlot(await createImageBitmap(f)); } catch (err) { $('pmsg').textContent = `${f.name} could not be opened as an image. iPhone HEIC files may need saving as JPEG first.`; $('pmsg').className = 'bad'; return; } }
+  readSlots();
+};
+COLN.forEach((n, c) => { const b = document.createElement('button'); b.type = 'button'; b.style.background = CSS[c]; b.title = n; b.setAttribute('aria-label', n); b.setAttribute('aria-pressed', c === 0); b.onclick = () => { brush = c; document.querySelectorAll('#palette button').forEach((x, i) => x.setAttribute('aria-pressed', i === c)); }; $('palette').append(b); });
+$('nextFit').onclick = () => { fitIx = (fitIx + 1) % fits.length; $('nextFit').textContent = `FIT ${fitIx + 1} OF ${fits.length}`; };
+$('usePhoto').onclick = () => { if (!fits.length) return; importState(fits[fitIx]); $('photo').close(); solMsg('Cube loaded. Hold yours with the white center on top and the green center facing you, check that it matches, then find a solution.', 'ok'); goHome(); };
+function importState(s) { state = s.slice(); history = []; origin = isSolved(s) ? 'solved' : 'photo'; showSolution(null); paint(); }
 
 // ------------------------------------------------------------------ trajectory CSV (same columns as CubeTracker.trajectory)
 function trajectoryCSV(hist) {
@@ -413,15 +751,15 @@ $('csvIn').onchange = e => {
   const file = e.target.files[0]; if (!file) return;
   file.text().then(t => {
     const r = verifyCSV(t);
-    if (r.ok && !busy()) { state = r.state; history = r.hist; paint(); }
+    if (r.ok && !busy()) { state = r.state; history = r.hist; origin = 'solved'; showSolution(null); paint(); }
     msg(`${file.name}: ${r.text}`, r.ok ? 'ok' : 'bad');
     e.target.value = '';
   });
 };
 
 // ------------------------------------------------------------------ keyboard
-let halfPending = false;
 window.addEventListener('keydown', e => {
+  if ($('photo').open) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key;
   if (k === '2') { halfPending = true; refreshButtons(); return; }
@@ -438,10 +776,71 @@ window.addEventListener('keydown', e => {
 function resize() {
   const w = view.clientWidth, h = view.clientHeight;
   renderer.setSize(w, h, false); renderer.domElement.style.width = w + 'px'; renderer.domElement.style.height = h + 'px';
-  camera.aspect = w / h; camera.updateProjectionMatrix();
+  camera.aspect = w / h; if (w < 480) camera.setViewOffset(w, h, 0, -h * .15, w, h); else if (h < 520) camera.setViewOffset(w, h, 0, -h * .06, w, h); else camera.clearViewOffset();
+  camera.fov = 2 * Math.atan(Math.tan(18 * Math.PI / 180) * Math.max(1, 1.12 / camera.aspect)) * 180 / Math.PI; camera.updateProjectionMatrix();
 }
 new ResizeObserver(resize).observe(view);
 resize();
+
+// ------------------------------------------------------------------ holding guide: two arrows that follow the white and green centers
+let guideOn = true;
+const goHome = () => { camera.position.copy(HOME_CAM); controls.target.set(0, 0, 0); controls.update(); };
+$('homeBtn').onclick = goHome;
+$('holdBtn').onclick = () => { guideOn = !guideOn; $('holdBtn').setAttribute('aria-pressed', guideOn); };
+const gv = new THREE.Vector3(), gn = new THREE.Vector3();
+function guideArrow(face, label, line, tip, dx, dy) {
+  const n = FACE_NORMAL[face], w = view.clientWidth, h = view.clientHeight;
+  gn.set(...n); gv.set(...n).multiplyScalar(1.5);
+  const seen = gn.dot(camera.position.clone().sub(gv).normalize()) > .12 && guideOn;
+  for (const e of [label, line, tip]) e.style.opacity = seen ? 1 : 0;
+  if (!seen) return;
+  gv.project(camera); const x = (gv.x + 1) / 2 * w, y = (1 - gv.y) / 2 * h, lw = label.offsetWidth, lh = label.offsetHeight;
+  const lx = Math.max(dy < 0 && h < 520 ? 150 : 8, Math.min(w - lw - 8, x + dx * w - lw / 2)), ly = Math.max(dy < 0 ? (h < 520 ? 14 : 132) : 8, Math.min(h - lh - 48, y + dy * h));
+  label.style.left = lx + 'px'; label.style.top = ly + 'px';
+  const sx = lx + lw / 2, sy = dy < 0 ? ly + lh : ly, cx = sx + (x - sx) * .15, cy = sy + (y - sy) * .7;      // curve leaves the label vertically, then bends to the sticker
+  const a = Math.atan2(y - cy, x - cx), bx = x - 13 * Math.cos(a), by = y - 13 * Math.sin(a);
+  line.setAttribute('d', `M${sx} ${sy}Q${cx} ${cy} ${bx} ${by}`);
+  const p = (r, t) => `${x + r * Math.cos(a + t)} ${y + r * Math.sin(a + t)}`;
+  tip.setAttribute('d', `M${x} ${y}L${p(-19, .42)}L${p(-19, -.42)}Z`);
+}
+
+// ------------------------------------------------------------------ ghost cube: shows what one move does, from the same viewpoint
+const gR = new THREE.WebGLRenderer({ canvas: $('gcv'), antialias: true, alpha: true, preserveDrawingBuffer: TEST });
+gR.setPixelRatio(Math.min(window.devicePixelRatio, 2)); gR.setSize(194, 158, false);
+const gS = new THREE.Scene(), gC = new THREE.PerspectiveCamera(30, 194 / 158, .1, 60), gObjs = [], gTurn = new THREE.Group(), gArrow = new THREE.Group();
+gS.add(gTurn, gArrow);
+{ const box = new THREE.BoxGeometry(.94, .94, .94), eg = new THREE.EdgesGeometry(box);
+  for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
+    const g = new THREE.Group(); g.position.set(x, y, z);
+    g.add(new THREE.LineSegments(eg, new THREE.LineBasicMaterial({ color: 0x3f8fa5, transparent: true, opacity: .35 }))); g.userData = { pos: [x, y, z] }; gS.add(g); gObjs.push(g); }
+  for (const f of T.facelets) { const q = new THREE.Mesh(stickerGeo, new THREE.MeshBasicMaterial({ color: HEX[SOLVED[f.index]], transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+    const g = gObjs.find(o => o.userData.pos.every((v, i) => v === f.pos[i])); q.position.set(...f.normal).multiplyScalar(.48); q.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...f.normal)); g.add(q); } }
+const arrowMat = new THREE.MeshBasicMaterial({ color: 0xffb000, depthTest: false, transparent: true });
+let gMove = -1, gStart = 0;
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function ghostSet(m, now) {
+  gMove = m; gStart = now; while (gTurn.children.length) gS.add(gTurn.children[0]);
+  const n = FACE_NORMAL[Math.floor(m / 3)], on = o => o.userData.pos.reduce((t, v, i) => t + v * n[i], 0) === 1;
+  for (const o of gObjs) { const hot = on(o); if (hot) gTurn.add(o); o.children.forEach((c, i) => { c.material.opacity = i ? (hot ? 1 : .13) : (hot ? .9 : .22); }); }
+  $('gname').textContent = NAMES[m]; $('gtext').textContent = moveText(m);
+}
+function ghostArrow(m) {                  // arc round the turning layer, centered on the side nearest the viewer
+  const n = new THREE.Vector3(...FACE_NORMAL[Math.floor(m / 3)]), k = m % 3, dir = k === 2 ? 1 : -1, sweep = k === 1 ? 2.7 : 1.35, R = 2.2;
+  const u = camera.position.clone().normalize(); u.addScaledVector(n, -u.dot(n)); if (u.lengthSq() < 1e-4) u.set(n.y, n.z, n.x); u.normalize(); const v = n.clone().cross(u);
+  const at = t => u.clone().multiplyScalar(R * Math.cos(t)).addScaledVector(v, R * Math.sin(t)).add(n), a0 = -dir * sweep / 2, pts = Array.from({ length: 25 }, (_, i) => at(a0 + dir * sweep * i / 24));
+  gArrow.children.forEach(c => c.geometry.dispose()); gArrow.clear();
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 30, .075, 8), arrowMat), end = a0 + dir * sweep, tan = at(end + dir * .01).sub(at(end)).normalize();
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(.24, .56, 14), arrowMat); cone.position.copy(at(end)).addScaledVector(tan, .2); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tan);
+  gArrow.add(tube, cone); gArrow.renderOrder = 5; tube.renderOrder = cone.renderOrder = 5;
+}
+const ghostWant = () => hoverMove !== null ? hoverMove : anim ? anim.m : solution && solution.length ? solution[0] : gMove < 0 ? 6 : gMove;
+function overlay(now, forceU) {
+  guideArrow(0, $('hU'), $('gU'), $('gUt'), -.2, -.27); guideArrow(2, $('hF'), $('gF'), $('gFt'), .02, .3);
+  const m = ghostWant(); if (m !== gMove) ghostSet(m, now);
+  const c = (now - gStart) % 2100 / 2100, u = forceU ?? (still ? .3 : Math.max(0, Math.min(1, (c - .15) / .5))), e = u < .5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
+  gTurn.quaternion.setFromAxisAngle(gv.set(...FACE_NORMAL[Math.floor(m / 3)]), (m % 3 === 2 ? 1 : -(m % 3 + 1)) * Math.PI / 2 * e);
+  ghostArrow(m); gC.position.copy(camera.position).normalize().multiplyScalar(11.5); gC.lookAt(0, 0, 0); gR.render(gS, gC);
+}
 
 function frame(now) {
   if (anim) {
@@ -450,16 +849,17 @@ function frame(now) {
     if (u >= 1) finishAnim();
   }
   controls.update();
-  renderer.render(scene, camera);
+  renderer.render(scene, camera); overlay(now);
   if (!TEST) requestAnimationFrame(frame);
 }
-paint();
+paint(); idleMsg(); findServer().then(() => { if (!solution) idleMsg(); });
 if (TEST) {
   // test hooks: no RAF loop; the harness drives frames explicitly
   window.__cube = {
-    T, state: () => state.slice(), history: () => history.slice(), faceletString: () => faceletString(state),
+    T, RPOS, RC, exactSolve, scoreNow, legal, fitFaces, classify, importState, invert, applyPerm, slots: () => slots, ringAt: () => ringDots.map(d => [+d.getAttribute('cx'), +d.getAttribute('cy')]), PERMS,
+    state: () => state.slice(), history: () => history.slice(), faceletString: () => faceletString(state),
     applyInstant, reduceMoves, features, trajectoryCSV, verifyCSV, parseSeq,
-    render: () => { controls.update(); renderer.render(scene, camera); },
+    render: (u) => { controls.update(); renderer.render(scene, camera); overlay(performance.now(), u); }, moveText, showSolution, setHover: m => { hoverMove = m; }, INV,
     startAnim: (m) => { queue.push({ m, record: true }); startNext(); },
     setAnimProgress: u => setAnimProgress(u), finishAnim: () => finishAnim(),
     setCamera: (x, y, z) => { camera.position.set(x, y, z); camera.lookAt(0, 0, 0); controls.update(); },

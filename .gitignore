@@ -9,10 +9,11 @@ __pycache__/
 # Kociemba tables (built by the first compare_twophase.py run)
 /twophase/
 
-# weights: only the released model is tracked. GitHub rejects files over 100 MB,
+# weights: only the two finished networks (J4, J5) are tracked. GitHub rejects files over 100 MB,
 # and *_train.pt (resume state) is larger than that for --arch wide.
 *.pt
 *.pt.tmp
 !models/ctg_model.pt
+!models/ctg_wide_model.pt
 
 *.zip

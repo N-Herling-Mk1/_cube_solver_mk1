@@ -45,7 +45,8 @@ def bench_table():
             continue                                                 # unfinished run
         lam = meta["lam"] if isinstance(meta["lam"], list) else [meta["lam"]]
         out.append({"when": meta["created"][:10], "name": f"Learned, λ = {' and '.join(f'{x:g}' for x in lam)}"
-                    + (", exact endgame" if meta.get("endgame_K") else ""),
+                    + f", {meta['N']:,} per step" + (", exact endgame" if meta.get("endgame_K") else "")
+                    + (f", hard set ({meta['kmin']} to {meta['kmax']} moves)" if meta["kmin"] > 1 else ""),
                     "model": Path(meta["model"]).stem.replace("_model", "") + f" {meta.get('model_iters') or 0:,} iters",
                     "solved": f"{len(ok)}/{len(R)}", "mean_len": sum(int(r["sol_len"]) for r in ok) / len(ok),
                     "secs": sum(float(r["secs"]) for r in R) / len(R),
@@ -66,7 +67,7 @@ def training_curves():
         if R and R[0].get("J_mean_walk30"):
             step = max(1, len(R) // 120)
             keep = R[::step] + ([R[-1]] if (len(R) - 1) % step else [])
-            out.append({"name": p.stem.replace("_log", ""), "pts": [[int(r["iter"]), float(r["J_mean_walk30"])] for r in keep]})
+            out.append({"name": {"ctg": "J4, 1024 wide", "ctg_wide": "J5, 5000 wide"}.get(p.stem.replace("_log", ""), p.stem.replace("_log", "")), "pts": [[int(r["iter"]), float(r["J_mean_walk30"])] for r in keep]})
     return out[:2]
 
 

@@ -1,5 +1,6 @@
 * text=auto
 *.ps1 text eol=crlf
+*.bat text eol=crlf
 *.csv -text
 *.pt binary
 *.npz binary

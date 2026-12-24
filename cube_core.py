@@ -182,8 +182,11 @@ def cubie_coords(state: np.ndarray):
         key = frozenset(cols)
         if len(key) != 3 or key not in _CORNER_ID:
             raise IllegalState(f"no such corner cubie: colours {cols}")
+        k = next(k for k, c in enumerate(cols) if c in UD_COLORS)
+        if cols[k:] + cols[:k] != SOLVED[CORNER_FACELETS[_CORNER_ID[key]]].tolist():
+            raise IllegalState(f"mirrored corner: colours {cols} run the wrong way round")
         cp.append(_CORNER_ID[key])
-        co.append(next(k for k, c in enumerate(cols) if c in UD_COLORS))
+        co.append(k)
     for fl in EDGE_FACELETS:
         cols = s[fl].tolist()
         key = frozenset(cols)

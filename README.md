@@ -20,7 +20,9 @@ Same 100 scrambles throughout (seed 1, 1–25 random moves), RTX 4070 SUPER, 400
 | Learned, best of $\lambda=0.6,\ 0.8$ | 100/100 | 11.64 | 24.8 s |
 | Kociemba two-phase, 25 s limit | 100/100 | 11.64 | 25 s |
 
-- Solutions are valid but **not guaranteed optimal**. On the 19 states whose exact distance is known ($d\le5$), all were optimal.
+**Wide network, small search** ($N=10^3$, 3M-node cap, same scrambles): 98/100 solved at 1.6 s each on a laptop RTX 4080. The older network above solves 87/100 at that setting. The wide network has not been run with the large search yet.
+
+- Solutions are valid but **not guaranteed optimal**. 41 of the 100 are at most 10 moves away, where the exact distance can be computed; all 41 were solved in the fewest possible moves.
 - This compares equal wall-clock time, not equal compute (GPU against CPU).
 - Known weakness: $J$ levels off near 13 on deep scrambles, where the true distance is about 18. It still ranks states well enough to solve them.
 
@@ -39,7 +41,10 @@ Get-ChildItem -Recurse -File | Unblock-File
 ```powershell
 $py = "C:\venvs\cube\Scripts\python.exe"
 start .\index.html                       # front page (needs internet for three.js)
-start .\cube3d.html                      # full 3D cube
+start .\cube3d.html                      # cube lab: 3D cube, ring map, photo input
+.\start_lab.bat                          # cube lab with the trained solver (or double-click it)
+& $py app.py --lan                       # also open them on your phone (same Wi-Fi, no password)
+& $py train_overnight.py --hours 10      # all open training runs, unattended
 & $py cube_repl.py                       # terminal cube; try: s 12, score, solve
 & $py state_entropy.py --moves "R U F2 D' L B2 U R'"      # entropy at every step of a path
 & $py solve.py --moves "R U F2 D' L B2 U R'" --exact-table results\score_table_face_k5.npz --endgame
@@ -51,7 +56,10 @@ start .\cube3d.html                      # full 3D cube
 | File | Role |
 |---|---|
 | `cube_core.py` | engine: moves derived from geometry, tracker, legality, features |
-| `cube_repl.py`, `cube3d.html` | terminal cube, 3D cube (`make_viewer.py` builds it from `cube3d_template.html`) |
+| `app.py`, `start_lab.bat` | local server: the pages plus the trained solver; the .bat starts it with a double-click |
+| `train_overnight.py` | runs the open training steps in order; resumes where it stopped |
+| `run_benchmarks.py` | the next four benchmarks in order; resumes where it stopped |
+| `cube_repl.py`, `cube3d.html` | terminal cube; cube lab (`make_viewer.py` builds it from `cube3d_template.html`) |
 | `score_exact.py`, `entropy_walk.py` | exact score table, entropy curve |
 | `state_entropy.py` | entropy score for a state, a path, or many random paths |
 | `index.html` | front page; `make_site.py` rebuilds it from the results and `project_log.json` |
@@ -60,8 +68,10 @@ start .\cube3d.html                      # full 3D cube
 | `nets.py`, `cost_to_go.py` | networks, training of $J(s)$ |
 | `solve.py` | solver and benchmark |
 | `compare_twophase.py`, `compare_bench.py` | comparison with Kociemba two-phase; diff of two benchmark files |
-| `test_cube_core.py`, `test_solver.py` | 18 engine tests, 12 solver, score and trainer tests |
-| `models/` | trained $J$ (`ctg_model.pt`), training logs, benchmark results |
+| `test_cube_core.py`, `test_solver.py` | 18 engine tests, 13 solver, score and trainer tests |
+| `models/` | trained $J$ (`ctg_wide_model.pt`, the best; `ctg_model.pt`, the older one), training logs, benchmark results |
 | `results/` | exact score table ($d\le5$); entropy curve (quick settings only) |
 
 Not tracked, rebuilt when needed: `data/`, `twophase/` (about 10 min on the first `compare_twophase.py` run), and all other `.pt` files.
+
+Credits: [`CREDITS.md`](CREDITS.md).

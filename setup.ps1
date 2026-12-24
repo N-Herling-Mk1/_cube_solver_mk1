@@ -8,7 +8,7 @@ Set-Location $PSScriptRoot
 $venv = 'C:\venvs\cube'
 $vpy = Join-Path $venv 'Scripts\python.exe'
 
-Write-Host '[1/4] venv' -ForegroundColor Cyan
+Write-Host '[1/4] venv (creating a new one takes up to a minute, with no output)' -ForegroundColor Cyan
 if (Test-Path $vpy) { Write-Host "      reusing $venv" }
 else {
     & py -3 -m venv $venv
@@ -16,7 +16,7 @@ else {
     Write-Host "      created $venv"
 }
 
-Write-Host '[2/4] numpy, RubikTwoPhase' -ForegroundColor Cyan
+Write-Host '[2/4] numpy, RubikTwoPhase, flask' -ForegroundColor Cyan
 & $vpy -m pip install -r requirements.txt
 if ($LASTEXITCODE -ne 0) { Write-Host '      pip failed' -ForegroundColor Red; exit 1 }
 

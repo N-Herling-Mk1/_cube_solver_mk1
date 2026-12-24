@@ -150,6 +150,13 @@ Leakage note: splitting by state stops exact duplicates crossing splits. Walks m
 - Verified headless before delivery: JS state, `reduceMoves` and features match Python on random sequences; the end pose of each of the 18 animations matches the recoloured state.
 - Needs internet on first load (three.js from jsDelivr, fonts from Google). Fully offline use would need three.js vendored locally (not done).
 
+**Cube lab additions (2026-12-23).**
+- **Ring map.** One family of three concentric circles per axis, centred on a unit triangle, radius $1-0.17\,\ell$ for layer $\ell\in\{-1,0,1\}$. A sticker lies on exactly two layers' rings, so it is placed where those circles cross. $27$ circle pairs $\times\,2$ crossings $=54$ stickers; the inner crossing is the U/R/F sticker, the outer one its D/L/B partner. Checked: each quarter turn is exactly 3 of 12 steps along its circle. Idea credited in `CREDITS.md`.
+- **Photos.** Six photos, any order and rotation, processed in the browser. Each sticker is the median of a small patch; colours are assigned with exactly 9 per colour (Hungarian algorithm, starting from the six centres). All $4^6$ rotations are tried and only legal cubes are kept. Tested on **synthetic** renders only: 11 of 12 cubes read perfectly, the twelfth had 2 wrong stickers. Real photos are untested.
+- **Help.** Two arrows give the holding position (white centre up, green centre in front). A translucent small cube animates one move: the one pointed at, else the one turning, else the next in the solution. The direction words are checked against the move tables for all 12 quarter turns.
+- **Solver.** Up to 7 moves in the page itself. Deeper needs `app.py`; every answer is replayed in the page before it is accepted.
+- **Bug fixed in `is_legal`.** A mirrored corner (right colours, wrong way round) was accepted. Moves can never produce one, so earlier results are unaffected; a misread photo can.
+
 ## 7. Open decisions for Steve
 
 1. Metric: HTM (current) or add QTM. QTM halves the reachable set per parity (§4.2).
@@ -180,7 +187,7 @@ Requires Python 3.10+ and numpy (`C:\venvs\cube`). The models also need a CUDA b
 | `ml_genealogy.json`, `genealogy_template.html` → `genealogy.html`, `ML_GENEALOGY.md` | what each model and search iteration changed, measured and taught (same `make_site.py`) |
 | `compare_bench.py` | state-by-state diff of two benchmark files |
 | `test_cube_core.py` | 18 checks; run first |
-| `test_solver.py` | 12 solver, score and trainer checks (needs torch) |
+| `test_solver.py` | 13 solver, score and trainer checks (needs torch) |
 | `run_pipeline.ps1` | stages 1–9 in order, `-From`, `-Only`, `-Quick` |
 | `install_torch.ps1` | CUDA PyTorch into the venv |
 | `setup.ps1` | first run on a new PC: venv, packages, PyTorch, tests |
@@ -285,6 +292,23 @@ Measured (400k-iteration $J$, the same 100 seed-1 states throughout, $N=10^4$, 2
 **Current claim:** at roughly equal wall-clock time on the RTX 4070 SUPER machine, the learned solver matches pure-Python Kociemba two-phase on mean solution length over these 100 states. Band differences are within noise ($n$ = 13–24). The machines differ (GPU vs CPU threads), so this is equal wall-clock, not equal compute. The two-phase reference is not deterministic (wall-clock timeout): its mean moved 11.74 → 11.76 between identical 5 s runs. Below reduced length 11 everything ties, and solutions are optimal on all 19 states with $d\le5$. The remaining excess sits at reduced length 16–20, where $J$ flattens.
 
 **Streaming training (default in pipeline stage 5 since 2026-12-23).** `depth_model.py --stream-iters N` draws fresh SYNTH walks for every batch, so the model cannot memorise a fixed file. Test states come from a separate seed. The test cross-entropy therefore still upper-bounds $H(K\mid S)$, and $H(K)-\mathrm{CE}_\text{test}$ is still a lower bound on $I(K;S)$, up to sampling error.
+
+### 9.7 Overnight run, 2026-12-24 (RTX 4080 Laptop)
+
+**Wide network (J5).** 162k iterations at batch 10,000, 9.3 h, $1.62\times10^9$ SYNTH states (J4: $1.64\times10^9$). Same 100 scrambles, $\lambda=0.6$, $N=1000$, 3M-node cap:
+
+| Network | Iterations | Solved |
+|---|---|---|
+| 1024 (J2) | 60k | 68 |
+| 1024 (J4) | 400k | 87 |
+| wide (J5) | 60k | 97 |
+| wide (J5) | 162k | 98 |
+
+Final loss 0.163 and mean $J$ on 30-move walks 13.4, both about the same as J4. So the question in §9.3, whether lower loss lifts the plateau, stays open: the loss did not get lower. What improved is the ranking of states. Width, batch size and normalisation changed together, so the gain cannot be assigned to one of them. The gap between 97 and 98 is within noise, and the benchmark is close to its ceiling.
+
+**Depth model (D2).** 246M fresh walks, $k\in1..25$. $\mathrm{CE}_\text{test}=2.8625$, $H(K)=4.6436$, so $I(K;S)\ge1.78$ bits. Mean KL to the exact posterior for $k\le5$: 0.0001 bits. $H(K\mid s)$ rises from 0.17 bits at $k=1$ to 3.8 at $k=14$ and stays there. The remaining 0.8 bits below $H(K)$ is mostly the knowledge that the scramble was not short.
+
+**State paths (E3).** 50 SYNTH paths of 25 moves. Every state exact up to $k=11$; at $k=10$, mean $d=9.42$ and mean $S=35.7$ bits. At $k=25$: $11\le d\le19.0$ and $41.6\le S\le65.1$ bits (means).
 
 ## 10. State entropy: "how solved is this state?" (`state_entropy.py`)
 
