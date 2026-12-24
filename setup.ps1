@@ -29,5 +29,5 @@ foreach ($t in 'test_cube_core.py', 'test_solver.py') {
     & $vpy $t
     if ($LASTEXITCODE -ne 0) { Write-Host "      $t FAILED -- send the output" -ForegroundColor Red; exit 1 }
 }
-Write-Host "`nSETUP OK. Next: start .\cube3d.html, or see README.md" -ForegroundColor Green
+Write-Host "`nSETUP OK. Next: start .\index.html, or see README.md" -ForegroundColor Green
 exit 0

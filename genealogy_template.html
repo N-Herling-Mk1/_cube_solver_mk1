@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CUBE_TRACKER: machine learning genealogy</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#04070b; --panel:#061019; --line:#0e3a48; --cyan:#00e5ff; --mark:#00a5bd; --amber:#ffb000; --dim:#7f9fae; --text:#d6ebf3; }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 'Share Tech Mono',ui-monospace,Consolas,monospace; }
+  .wrap { max-width:1180px; margin:0 auto; padding:0 24px; }
+  a { color:var(--cyan); }
+  h1,h2,h3 { font-family:Orbitron,sans-serif; text-wrap:balance; margin:0; }
+  h1 { font-weight:800; font-size:clamp(28px,4.4vw,50px); line-height:1.12; }
+  h2 { font-weight:800; font-size:23px; margin-bottom:16px; }
+  h3 { font-weight:500; font-size:15px; color:var(--cyan); margin-bottom:6px; }
+  p { margin:0 0 14px; max-width:68ch; }
+  .dim { color:var(--dim); }
+  .small { font-size:13.5px; }
+  nav { display:flex; flex-wrap:wrap; gap:8px 22px; align-items:center; padding:18px 0; }
+  nav b { font-family:Orbitron,sans-serif; font-weight:800; letter-spacing:.12em; margin-right:auto; color:var(--cyan); }
+  nav a { text-decoration:none; }
+  nav a:hover { text-decoration:underline; }
+  h1 { font-size:clamp(26px,3.6vw,40px); margin:20px 0 14px; }
+  .map { display:flex; flex-direction:column; gap:12px; margin:28px 0 8px; }
+  .lane { display:grid; grid-template-columns:210px minmax(0,1fr); gap:8px 16px; align-items:center; }
+  .chain { display:flex; flex-wrap:wrap; align-items:center; row-gap:8px; }
+  .chain a { border:1px solid var(--mark); border-radius:3px; padding:5px 12px; text-decoration:none; color:var(--text); }
+  .chain a:hover { background:rgba(0,229,255,.12); }
+  .chain a.kept { background:var(--cyan); color:#021014; }
+  .chain a.planned { border-style:dashed; color:var(--dim); }
+  .chain a + a { margin-left:26px; position:relative; }
+  .chain a + a::before { content:""; position:absolute; right:100%; top:50%; width:26px; border-top:1px solid var(--mark); margin-right:1px; }
+  .key { font-size:13.5px; color:var(--dim); }
+  section { border-top:1px solid var(--line); padding:40px 0; }
+  .e { display:grid; grid-template-columns:120px minmax(0,1fr); gap:0 24px; padding:20px 0; scroll-margin-top:12px; }
+  .e + .e { border-top:1px solid #0a222c; }
+  .e:target { background:var(--panel); box-shadow:0 0 0 12px var(--panel); }
+  .id { font:800 24px/1.2 Orbitron,sans-serif; color:var(--cyan); }
+  .planned .id { color:var(--dim); }
+  .meta { font-size:13.5px; color:var(--dim); }
+  .e h3 { font-size:17px; color:var(--text); margin-bottom:8px; }
+  dl { display:grid; grid-template-columns:92px minmax(0,1fr); gap:5px 14px; margin:0; max-width:86ch; }
+  dt { color:var(--dim); } dd { margin:0; overflow-wrap:anywhere; }
+  .lesson { color:var(--amber); }
+  :focus-visible { outline:2px solid var(--amber); outline-offset:2px; }
+  @media (max-width:700px) { .lane,.e { grid-template-columns:minmax(0,1fr); } .e { gap:4px; } dl { grid-template-columns:minmax(0,1fr); gap:0; } dd { margin-bottom:8px; } .wrap { padding:0 16px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav><b>CUBE_TRACKER</b><a href="index.html">Front page</a><a href="cube3d.html">Full 3D cube</a></nav>
+  <h1>Machine learning genealogy</h1>
+  <p>Each step changes something, measures it and leaves a lesson. Old entries stay as they were; if a later run proves one wrong, a new entry says so.</p>
+  <div class="map" id="map"></div>
+  <p class="key">Filled: in use now. Outlined: replaced. Dashed: planned, with the test written down before the run.</p>
+  <div id="lines"></div>
+</div>
+<script type="application/json" id="g">__GENEALOGY__</script>
+<script>
+const G = JSON.parse(document.getElementById('g').textContent);
+const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+const LABEL = { kept: 'In use', superseded: 'Replaced', planned: 'Planned' };
+for (const L of G.lines) {
+  const es = G.entries.filter(e => e.id[0] === L.id);
+  const lane = mk('div', 'lane'), chain = mk('div', 'chain'); lane.append(mk('span', '', L.name), chain);
+  for (const e of es) { const a = mk('a', e.status, e.id); a.href = '#' + e.id; a.title = e.title; chain.append(a); }
+  document.getElementById('map').append(lane);
+  const s = mk('section'); s.append(mk('h2', '', L.name), mk('p', 'dim', L.goal));
+  for (const e of es) {
+    const d = mk('div', 'e ' + e.status), l = mk('div'), r = mk('div'), dl = mk('dl'); d.id = e.id;
+    l.append(mk('div', 'id', e.id), mk('div', 'meta', LABEL[e.status]), mk('div', 'meta', e.date || ''));
+    for (const [k, n] of [['changed', 'Changed'], ['measured', 'Measured'], ['learned', 'Learned'], ['test', 'Test']])
+      if (e[k]) dl.append(mk('dt', '', n), mk('dd', k === 'learned' ? 'lesson' : '', e[k]));
+    if (e.evidence) { const dd = mk('dd'), a = mk('a', '', e.evidence); a.href = e.evidence; dd.append(a); dl.append(mk('dt', '', 'Evidence'), dd); }
+    r.append(mk('h3', '', e.title), dl); d.append(l, r); s.append(d);
+  }
+  document.getElementById('lines').append(s);
+}
+</script>
+</body>
+</html>

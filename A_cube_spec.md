@@ -156,7 +156,7 @@ Leakage note: splitting by state stops exact duplicates crossing splits. Walks m
 2. Scramble prune policy for the dataset: `face` (current) or `none`, or full canonical sequences.
 3. Depth prior $\pi(k)$ and range (currently uniform, 1–25).
 4. Solver target: decided: both, see §9 ($\hat k$ = score, $J$ = solver heuristic).
-5. Whether to build the macrostate entropy $S_B$ (§4.5).
+5. Macrostate entropy: decided and built, with macrostate = distance ball (§10). The solved-corner/solved-edge version of §4.5 is not built.
 
 ## 8. Files and run order
 
@@ -175,10 +175,13 @@ Requires Python 3.10+ and numpy (`C:\venvs\cube`). The models also need a CUDA b
 | `cost_to_go.py` | $J_\theta(s)$ by DAVI (§9.3) |
 | `solve.py` | batch weighted A* + greedy baseline, benchmark (§9.4); `--tag`, timestamped never-overwritten output |
 | `compare_twophase.py` | external reference: Kociemba two-phase on the same states (§9.6) |
+| `state_entropy.py` | per-state entropy score $S$, along a path or over random paths (§10) |
+| `make_site.py`, `index_template.html`, `project_log.json` → `index.html` | front page, rebuilt from the results |
+| `ml_genealogy.json`, `genealogy_template.html` → `genealogy.html`, `ML_GENEALOGY.md` | what each model and search iteration changed, measured and taught (same `make_site.py`) |
 | `compare_bench.py` | state-by-state diff of two benchmark files |
 | `test_cube_core.py` | 18 checks; run first |
-| `test_solver.py` | 9 solver and trainer checks (needs torch) |
-| `run_pipeline.ps1` | stages 1–7 in order, `-From`, `-Only`, `-Quick` |
+| `test_solver.py` | 12 solver, score and trainer checks (needs torch) |
+| `run_pipeline.ps1` | stages 1–9 in order, `-From`, `-Only`, `-Quick` |
 | `install_torch.ps1` | CUDA PyTorch into the venv |
 | `setup.ps1` | first run on a new PC: venv, packages, PyTorch, tests |
 
@@ -225,7 +228,7 @@ $$J_\theta(s) \leftarrow \min_{a\in\mathcal A}\big[1 + J_{\theta^-}(a\cdot s)\bi
 with $\theta^-$ a frozen target network. **Refresh is loss-gated** (DeepCubeA criterion): every `--check-every` iterations, refresh only if the window loss is below `--refresh-loss` (0.05), or if `--max-period` (2000) iterations have passed. v1 refreshed on a fixed timer; in the first `-Quick` run the MAE against exact $d$ rose from 0.31 to about 0.55 as bootstrap error compounded. Training states are random walks of depth $U\{1..k_{\max}\}$, generated in the loop (SYNTH). **The walk depth is never used as a label**: it only chooses which states to visit. This is what makes $J$ estimate distance $d(s)$ rather than $\mathbb E[K\mid s]$.
 Checks logged every eval: MAE of $J_\theta$ against exact $d(s)$ (table states), and mean $J_\theta$ by walk depth (it should rise, then flatten near the mean distance of a random state, ~18).
 
-**What the 400k log shows (2026-12-23 review).** The loss settled at 0.16–0.18 and stayed above the 0.05 gate, so after the first few thousand iterations the refreshes were forced by the timer (206 refreshes in 400k iterations, about one per 2000). Mean $J$ on 30-move walks went 12.8 (120k) → 13.2 (400k), so more iterations of the same network do not lift the plateau. A likely mechanism: if $J_{\theta^-}$ has error of spread $\sigma$ on the 18 children, then $\mathbb E[\min]$ sits about $1.8\sigma$ below their mean (independent Gaussian errors), and once $1.8\sigma\approx1$ the $+1$ per move is cancelled and deep values stop rising. That happens at $\sigma\approx0.55$, against an RMS loss of $\sqrt{0.16}=0.4$. This is an estimate, not a proof; the test is whether a network with lower loss also has a higher plateau.
+**What the 400k log shows (2026-12-23 review).** The loss settled at 0.16–0.18 and stayed above the 0.05 gate, so after the first few thousand iterations the refreshes were forced by the timer (206 refreshes in 400k iterations, about one per 2000). Mean $J$ on 30-move walks went 12.2 (60k) → 12.8 (120k) → 13.2 (400k), so its level is nearly flat. **That is not the same as no progress:** on the same 100 scrambles ($\lambda=0.6$, $N=1000$, 3M-node cap) the solve rate rose from 68 (60k) to 87 (400k). Search depends on how $J$ ranks sibling states, not on its absolute level, so networks are compared by solve rate at that setting, not by mean $J$ or loss. A likely mechanism: if $J_{\theta^-}$ has error of spread $\sigma$ on the 18 children, then $\mathbb E[\min]$ sits about $1.8\sigma$ below their mean (independent Gaussian errors), and once $1.8\sigma\approx1$ the $+1$ per move is cancelled and deep values stop rising. That happens at $\sigma\approx0.55$, against an RMS loss of $\sqrt{0.16}=0.4$. This is an estimate, not a proof; the test is whether a network with lower loss also has a higher plateau. It concerns the level of $J$ only.
 
 **Networks (`--arch`).** `mlp`: 324→1024, 4 LayerNorm residual blocks, 8,749,057 parameters (the 400k model). `wide`: 324→5000→1000, 4 BatchNorm residual blocks, 14,663,001 parameters (DeepCubeA layout). BatchNorm requires `eval()` for targets, evals and search. The log now separates loss-gated from forced refreshes (`refreshes_gated`).
 
@@ -280,3 +283,26 @@ Measured (400k-iteration $J$, the same 100 seed-1 states throughout, $N=10^4$, 2
 | **25 s (≈ equal wall-clock)** | 10 | 78 | 12 | **11.64 vs 11.64** | 17.75 vs 17.71 | 17.77 vs 17.92 |
 
 **Current claim:** at roughly equal wall-clock time on the RTX 4070 SUPER machine, the learned solver matches pure-Python Kociemba two-phase on mean solution length over these 100 states. Band differences are within noise ($n$ = 13–24). The machines differ (GPU vs CPU threads), so this is equal wall-clock, not equal compute. The two-phase reference is not deterministic (wall-clock timeout): its mean moved 11.74 → 11.76 between identical 5 s runs. Below reduced length 11 everything ties, and solutions are optimal on all 19 states with $d\le5$. The remaining excess sits at reduced length 16–20, where $J$ flattens.
+
+**Streaming training (default in pipeline stage 5 since 2026-12-23).** `depth_model.py --stream-iters N` draws fresh SYNTH walks for every batch, so the model cannot memorise a fixed file. Test states come from a separate seed. The test cross-entropy therefore still upper-bounds $H(K\mid S)$, and $H(K)-\mathrm{CE}_\text{test}$ is still a lower bound on $I(K;S)$, up to sampling error.
+
+## 10. State entropy: "how solved is this state?" (`state_entropy.py`)
+
+**Definition.** A single state has no entropy (§4.1), so assign it a macrostate: *at most $d(s)$ moves from solved*. Its Boltzmann entropy is
+
+$$S(s)=\log_2 V(d(s)),\qquad V(d)=\#\{s' : d(s')\le d\},\qquad \text{solved}\,\%=100\left(1-\frac{S(s)}{\log_2|G|}\right).$$
+
+$S=0$ only for the solved cube, and $S(20)=\log_2|G|\approx65.23$. The fraction of cubes at least as close to solved as $s$ is $2^{\,S(s)-65.23}$. $V(d)$ uses the counts from cube20.org: exact for $d\le15$, estimates for $16$–$20$. For $d\ge18$, $V$ is counted down from $|G|$, because the rounded estimates sum to slightly more than $|G|$.
+
+**What it adds over $d$, honestly.** $S$ is a monotone function of $d$: about 3.7 bits per move up to $d\approx16$, then flat. It ranks states exactly as $d$ does. What it adds is the scale: bits, comparable with $H(S_k)$ in §4.2, and the right saturation. $d=17$, $18$ and $19$ differ by two moves but by only 1.7 bits, because almost every state lives there.
+
+**Link to the population curve.** After $k$ moves the state lies within distance $k$, so $H(S_k)\le\log_2 V(k)$.
+
+**How $d(s)$ is obtained.** Always as a proven bracket $lo\le d\le hi$, never as the network's raw estimate:
+- $d\le10$: exact. $d(s)\le 5+j$ if and only if some state within $j\le5$ moves of $s$ is in the $d\le5$ table.
+- otherwise $lo=11$; $hi$ is the length of a verified solution (the reduced path, or with `--solve` the learned solver's).
+- along a path $|d(s_t)-d(s_u)|\le|t-u|$, which tightens both ends.
+
+**Two different scores.** $S(s)$ asks how rare it is to be this close to solved. $H(K\mid s)$ (§4.3b) asks how uncertain the scramble length is. Report them separately.
+
+**Browser version** (`index.html`): the same bracket with a $d\le4$ table and a 3-move expansion, so exact to $d\le7$. Checked against Python on 60 random states.

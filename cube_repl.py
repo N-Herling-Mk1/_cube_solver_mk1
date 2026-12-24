@@ -46,7 +46,14 @@ class Scorers:
 
     def __init__(self, table, depth_model, ctg_model):
         self.paths = {"table": Path(table), "depth": Path(depth_model), "ctg": Path(ctg_model)}
-        self._table = self._depth = self._ctg = None
+        self._table = self._depth = self._ctg = self._exact = None
+
+    def exact(self):
+        if self._exact is None and self.paths["table"].exists():
+            from state_entropy import ExactDistance
+            print("  building exact-distance tables (a few seconds, once) ...", flush=True)
+            self._exact = ExactDistance(self.paths["table"])
+        return self._exact
 
     def table(self):
         if self._table is None and self.paths["table"].exists():
@@ -73,6 +80,13 @@ class Scorers:
 def do_score(t, sc: Scorers):
     from score_exact import format_score
     found = False
+    ex = sc.exact()
+    if ex:
+        from state_entropy import GOD, describe
+        lo, hi = ex.bounds(t.state)
+        if hi is None:                                 # path length bounds d only if the path began at solved
+            hi = max(lo, min(GOD, len(t.reduced()))) if np.array_equal(t.start, cc.SOLVED) else GOD
+        print("  -- how solved:  " + describe(lo, hi))
     tab = sc.table()
     if tab:
         found = True

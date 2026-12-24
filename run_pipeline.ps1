@@ -4,7 +4,8 @@
 #   .\run_pipeline.ps1 -Only 7         run one stage
 #   .\run_pipeline.ps1 -Quick          tiny settings (minutes) to check everything runs end to end
 # Stages: 1 tests | 2 exact score table | 3 dataset (SYNTH) | 4 entropy curve
-#         5 depth model | 6 cost-to-go (DAVI) | 7 solver benchmark
+#         5 depth model (fresh walks, no dataset needed) | 6 cost-to-go (DAVI) | 7 solver benchmark
+#         8 state paths -> entropy scores | 9 rebuild index.html from the results
 param([int]$From = 1, [int]$Only = 0, [switch]$Quick)
 $ErrorActionPreference = 'Continue'
 $vpy = 'C:\venvs\cube\Scripts\python.exe'
@@ -12,13 +13,12 @@ Set-Location $PSScriptRoot
 if (-not (Test-Path $vpy)) { Write-Host "venv not found: $vpy" -ForegroundColor Red; exit 1 }
 
 if ($Quick) {
-    $N = 20000; $KMAX = 12; $EPOCHS = 3; $ITERS = 3000; $CHK = 200; $MAXP = 400; $EVAL = 500; $BENCH = 20; $BK = 8
+    $N = 20000; $KMAX = 12; $DIT = 1000; $NP = 5; $ITERS = 3000; $CHK = 200; $MAXP = 400; $EVAL = 500; $BENCH = 20; $BK = 8
     $MC = '--mc-kmax 10 --mc-n 100000'
 } else {
-    $N = 200000; $KMAX = 25; $EPOCHS = 20; $ITERS = 60000; $CHK = 500; $MAXP = 2000; $EVAL = 2000; $BENCH = 100; $BK = 25
+    $N = 200000; $KMAX = 25; $DIT = 60000; $NP = 50; $ITERS = 60000; $CHK = 500; $MAXP = 2000; $EVAL = 2000; $BENCH = 100; $BK = 25
     $MC = ''
 }
-$DATA = "data\cube_SYNTH_samples_k1-${KMAX}_n${N}_seed0.npz"
 $TABLE = 'results\score_table_face_k5.npz'
 
 $stages = @(
@@ -26,9 +26,11 @@ $stages = @(
     @{ n = 2; name = 'exact score table k<=5';  cmd = "score_exact.py build --kmax 5 --out results" },
     @{ n = 3; name = 'dataset (SYNTH)';         cmd = "make_dataset.py --n $N --kmax $KMAX --out data" },
     @{ n = 4; name = 'entropy curve';           cmd = "entropy_walk.py --out results $MC" },
-    @{ n = 5; name = 'depth model P(k|s)';      cmd = "depth_model.py --data $DATA --epochs $EPOCHS --exact-table $TABLE" },
+    @{ n = 5; name = 'depth model P(k|s)';      cmd = "depth_model.py --stream-iters $DIT --batch 4096 --kmax $KMAX --exact-table $TABLE" },
     @{ n = 6; name = 'cost-to-go J(s) (DAVI)';  cmd = "cost_to_go.py --iters $ITERS --check-every $CHK --max-period $MAXP --eval-every $EVAL --exact-table $TABLE" },
-    @{ n = 7; name = 'solver benchmark';        cmd = "solve.py --bench $BENCH --kmax $BK --exact-table $TABLE" }
+    @{ n = 7; name = 'solver benchmark';        cmd = "solve.py --bench $BENCH --kmax $BK --exact-table $TABLE" },
+    @{ n = 8; name = 'state paths (SYNTH)';     cmd = "state_entropy.py --paths $NP --kmax $BK --solve" },
+    @{ n = 9; name = 'front page';              cmd = "make_site.py" }
 )
 
 $t0 = Get-Date
@@ -37,7 +39,7 @@ foreach ($s in $stages) {
     if (-not $Only -and $s.n -lt $From) { continue }
     Write-Host ""
     Write-Host ("=" * 78) -ForegroundColor DarkCyan
-    Write-Host ("[stage {0}/7] {1}{2}" -f $s.n, $s.name, $(if ($Quick) { '  (QUICK)' } else { '' })) -ForegroundColor Cyan
+    Write-Host ("[stage {0}/9] {1}{2}" -f $s.n, $s.name, $(if ($Quick) { '  (QUICK)' } else { '' })) -ForegroundColor Cyan
     Write-Host ("  python {0}" -f $s.cmd) -ForegroundColor DarkGray
     Write-Host ("=" * 78) -ForegroundColor DarkCyan
     $ts = Get-Date

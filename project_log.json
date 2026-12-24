@@ -1,0 +1,22 @@
+{
+  "_how_to": "Edit by hand, then run: python make_site.py. state is done, active or next. Numbers on the page come from models/ and results/, not from here.",
+  "board": [
+    {"state": "done", "item": "Cube engine and 3D viewer", "note": "Moves derived from geometry. Python and JavaScript checked against each other."},
+    {"state": "done", "item": "Exact table, distance 0 to 5", "note": "All 621,649 states. Gives exact distance for any state up to 10 moves out."},
+    {"state": "done", "item": "Entropy score for a state", "note": "S(d) in bits, with proven lower and upper bounds."},
+    {"state": "done", "item": "Learned solver", "note": "100 of 100 test scrambles solved. Used to tighten the bounds beyond 10 moves."},
+    {"state": "active", "item": "Depth model P(k|s), full run", "note": "Only a quick version has been trained so far."},
+    {"state": "active", "item": "Entropy along random state paths", "note": "50 scrambles of 25 moves, scored at every step."},
+    {"state": "next", "item": "Wider network for the solver", "note": "To beat: 68 of 100 solved at 60k iterations, 87 at the end."},
+    {"state": "next", "item": "2x2x2 as a full check", "note": "Small enough to enumerate completely, so every score can be compared with the truth."}
+  ],
+  "log": [
+    {"date": "2026-12-23", "text": "Machine learning genealogy added. Correction: longer training did help the solver (68 to 87 of 100), although its average prediction stayed flat."},
+    {"date": "2026-12-23", "text": "Entropy score defined and built: S(d), exact to distance 10, bracketed beyond. Front page added."},
+    {"date": "2026-12-23", "text": "Repo created. Solver gains the exact endgame; trainer gains the wide network and safe resume."},
+    {"date": "2026-12-22", "text": "Two-weight solver ties Kociemba two-phase at equal wall-clock time: 11.64 moves each over 100 scrambles."},
+    {"date": "2026-12-19", "text": "Cost-to-go network trained to 400,000 iterations."},
+    {"date": "2026-12-18", "text": "Tracker, 3D cube and exact score table built."},
+    {"date": "2025-09-15", "text": "Earlier work: 3x3 and 2x2 browser cubes with move display and session recording."}
+  ]
+}

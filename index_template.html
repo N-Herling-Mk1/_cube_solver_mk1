@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CUBE_TRACKER: how solved is a Rubik's cube?</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Scoring how solved a 3x3x3 Rubik's cube is, in bits of entropy, along the path of states it moves through.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]})"></script>
+<style>
+  :root { --bg:#04070b; --panel:#061019; --line:#0e3a48; --cyan:#00e5ff; --mark:#00a5bd; --amber:#ffb000; --dim:#7f9fae; --text:#d6ebf3; }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 'Share Tech Mono',ui-monospace,Consolas,monospace; }
+  .wrap { max-width:1180px; margin:0 auto; padding:0 24px; }
+  a { color:var(--cyan); }
+  h1,h2,h3 { font-family:Orbitron,sans-serif; text-wrap:balance; margin:0; }
+  h1 { font-weight:800; font-size:clamp(28px,4.4vw,50px); line-height:1.12; }
+  h2 { font-weight:800; font-size:23px; margin-bottom:16px; }
+  h3 { font-weight:500; font-size:15px; color:var(--cyan); margin-bottom:6px; }
+  p { margin:0 0 14px; max-width:68ch; }
+  .dim { color:var(--dim); }
+  .small { font-size:13.5px; }
+  nav { display:flex; flex-wrap:wrap; gap:8px 22px; align-items:center; padding:18px 0; }
+  nav b { font-family:Orbitron,sans-serif; font-weight:800; letter-spacing:.12em; margin-right:auto; color:var(--cyan); }
+  nav a { text-decoration:none; }
+  nav a:hover { text-decoration:underline; }
+  .hero { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:20px 40px; align-items:center; padding:12px 0 56px; }
+  #view { position:relative; height:440px; touch-action:pan-y; }
+  #view canvas { display:block; position:absolute; inset:0; }
+  #nogl { display:none; position:absolute; inset:0; place-content:center; text-align:center; color:var(--dim); }
+  .read { background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:16px 18px; }
+  .nums { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+  .nums span { display:block; font-size:13px; color:var(--dim); }
+  .nums output { display:block; font:800 clamp(17px,2vw,24px)/1.3 Orbitron,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+  button,.btn { font:inherit; font-size:15px; background:transparent; color:var(--cyan); border:1px solid var(--mark); border-radius:3px; padding:7px 13px; cursor:pointer; text-decoration:none; }
+  button:hover,.btn:hover { background:rgba(0,229,255,.12); }
+  button[aria-pressed=true] { background:var(--cyan); color:#021014; }
+  :focus-visible { outline:2px solid var(--amber); outline-offset:2px; }
+  section { border-top:1px solid var(--line); padding:48px 0; }
+  .two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:36px 48px; }
+  .goal { border-left:3px solid var(--mark); padding-left:16px; margin-bottom:20px; }
+  .goal p { margin:0; }
+  figure { margin:0; position:relative; min-width:0; }
+  figcaption { font-size:14px; margin-bottom:8px; }
+  svg { display:block; width:100%; height:auto; overflow:visible; }
+  svg text { fill:var(--dim); font:12px 'Share Tech Mono',monospace; }
+  .tip { position:absolute; pointer-events:none; background:#02060a; border:1px solid var(--mark); border-radius:3px; padding:5px 9px; font-size:13px; line-height:1.4; white-space:pre; display:none; z-index:3; }
+  .scroll { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:14.5px; font-variant-numeric:tabular-nums; }
+  th,td { text-align:left; padding:7px 14px 7px 0; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--dim); font-weight:normal; }
+  td.n,th.n { text-align:right; }
+  .st { white-space:nowrap; width:92px; }
+  .st.done { color:var(--dim); } .st.active { color:var(--amber); } .st.next { color:var(--cyan); }
+  .bar { height:9px; background:var(--mark); border-radius:0 3px 3px 0; min-width:1px; }
+  details { margin-top:14px; } summary { cursor:pointer; color:var(--cyan); }
+  .legend { display:flex; gap:18px; font-size:13px; color:var(--dim); margin-top:6px; flex-wrap:wrap; }
+  .legend i { display:inline-block; width:18px; height:3px; margin-right:7px; vertical-align:middle; }
+  footer { border-top:1px solid var(--line); padding:26px 0 50px; color:var(--dim); font-size:14px; }
+  .katex { font-size:1.08em; } .katex-display { overflow-x:auto; overflow-y:hidden; padding:4px 0; text-align:left; }
+  .katex-display>.katex { text-align:left; }
+  @media (max-width:860px) { .hero,.two { grid-template-columns:minmax(0,1fr); } #view { height:340px; } }
+  @media (max-width:460px) { .wrap { padding:0 16px; } .nums { grid-template-columns:1fr 1fr; } }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }</script>
+</head>
+<body>
+<div class="wrap">
+  <nav><b>CUBE_TRACKER</b><a href="#score">The score</a><a href="#status">Status</a><a href="#results">Results</a><a href="#log">Log</a><a href="genealogy.html">ML genealogy</a><a href="cube3d.html">Full 3D cube</a></nav>
+
+  <div class="hero">
+    <div>
+      <h1>How solved is a Rubik's cube?</h1>
+      <p style="margin-top:18px">Every turn moves the cube to a new state. This project follows that path of states and scores each one in bits of entropy: 0 bits when solved, 65.23 bits when fully scrambled.</p>
+      <div class="read">
+        <div class="nums">
+          <div><span>Entropy, bits</span><output id="oS">0</output></div>
+          <div><span>Solved</span><output id="oP">100%</output></div>
+          <div><span>Moves from solved</span><output id="oD">0</output></div>
+        </div>
+        <figure id="live" style="margin-top:14px"></figure>
+        <p class="small dim" id="oMsg" style="margin:8px 0 0;min-height:3.2em"></p>
+      </div>
+    </div>
+    <div>
+      <div id="view"><div id="nogl">The 3D view needs WebGL and an internet connection.<br>The scores still run.</div></div>
+      <div class="btns" role="group" aria-label="Demo controls">
+        <button data-n="6">Scramble 6</button><button data-n="12">Scramble 12</button><button data-n="20">Scramble 20</button>
+        <button id="back">Undo to solved</button><button id="pause" aria-pressed="false">Pause</button>
+      </div>
+      <p class="small dim" style="margin-top:10px">Drag to turn the view. Scores are computed live in your browser.</p>
+    </div>
+  </div>
+
+  <section>
+    <h2>What we're trying to do</h2>
+    <div class="two">
+      <div>
+        <div class="goal"><h3>Score any state</h3><p>Give each cube state a number for how solved it is, with a definition that can be checked.</p></div>
+        <div class="goal"><h3>Follow the state path</h3><p>Record every state between solved and scrambled, and see how the score changes with each move.</p></div>
+        <div class="goal"><h3>Learn to solve it</h3><p>Train a network that finds short solutions. Those solutions also tell us how far a deep state can be from solved.</p></div>
+      </div>
+      <div>
+        <h3>One state has no entropy by itself</h3>
+        <p>Entropy describes a set of possibilities, so a set has to be chosen first. Here it is <em>all cubes at most as far from solved as this one</em>. A nearly solved cube belongs to a tiny set. A scrambled cube belongs to almost all 43 quintillion states.</p>
+        <p class="dim">Counting misplaced stickers doesn't work: one quarter turn misplaces 12 of them, yet the cube is a single move from solved.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="score">
+    <h2>The score</h2>
+    <div class="two">
+      <div>
+        <p>Let $d(s)$ be the fewest face turns that solve state $s$. A half turn counts as one. Then</p>
+        <p>$$S(s)=\log_2\#\{s' : d(s')\le d(s)\}$$</p>
+        <p>$$\text{solved}\,\%=100\left(1-\frac{S(s)}{65.23}\right)$$</p>
+        <p>The hard part is $d(s)$. We never guess it:</p>
+        <p><b>Up to 10 moves:</b> exact, by searching from both ends.<br><b>Beyond 10:</b> a range. The low end is proven. The high end is the shortest solution found, replayed to check it.</p>
+        <p class="dim">This page has a smaller table, so in the browser it is exact up to 7 moves.</p>
+      </div>
+      <div>
+        <h3>A second, path-based score</h3>
+        <p>$S$ ignores how the cube got here. The other question is: <em>if this state came from a random scramble, how many moves $k$ was it?</em> A trained model answers with a distribution $P(k\mid s)$, and its entropy is</p>
+        <p>$$H(K\mid s)=-\sum_k P(k\mid s)\log_2 P(k\mid s)$$</p>
+        <p>Low means the state still shows how long the scramble was. High means that information is gone.</p>
+      </div>
+    </div>
+    <details open><summary>Entropy at each distance</summary>
+      <div class="scroll"><table id="ladder"><thead><tr><th class="n" style="width:80px">Moves</th><th class="n" style="width:80px">Bits</th><th class="n" style="width:90px">Solved</th><th style="min-width:160px"></th><th class="n">States at this distance</th></tr></thead><tbody></tbody></table></div>
+      <p class="small dim" style="margin-top:10px">Each move adds about 3.7 bits until 16 moves. After that nearly every state is already counted, so the score flattens. State counts from <a href="https://cube20.org/">cube20.org</a>; those marked ≈ are estimates.</p>
+    </details>
+  </section>
+
+  <section id="status">
+    <h2>Status</h2>
+    <div class="scroll"><table id="board"><tbody></tbody></table></div>
+  </section>
+
+  <section id="results">
+    <h2>Results</h2>
+    <div class="two" id="charts"></div>
+    <p style="margin-top:28px">What each model changed and what we learned from it: <a href="genealogy.html">machine learning genealogy</a>.</p>
+    <h3 style="margin-top:28px">Solver</h3>
+    <div class="scroll"><table id="bench"><thead><tr><th>Date</th><th>Solver</th><th>Network</th><th class="n">Solved</th><th class="n">Mean moves</th><th class="n">Seconds per cube</th></tr></thead><tbody></tbody></table></div>
+    <p class="small dim" style="margin-top:12px">All test cubes are computer-generated random scrambles (synthetic data), 1 to 25 moves. A mean over fewer solved cubes leaves out the hard ones, so compare it with care. Solutions are checked but not guaranteed shortest.</p>
+  </section>
+
+  <section id="log">
+    <h2>Log</h2>
+    <div class="scroll"><table id="logt"><tbody></tbody></table></div>
+  </section>
+  <footer>Built <span id="built"></span>. Earlier versions: <a href="https://github.com/N-Herling-Mk1/3x3_cube_mk1">3x3_cube_mk1</a>, <a href="https://github.com/N-Herling-Mk1/cube_2_by_2">cube_2_by_2</a>. Source: <a href="https://github.com/N-Herling-Mk1/_cube_solver_mk1">_cube_solver_mk1</a>.</footer>
+</div>
+
+<script type="application/json" id="tables">__CUBE_TABLES__</script>
+<script type="application/json" id="data">__SITE_DATA__</script>
+
+<script>
+// ---------------------------------------------------------------- cube logic + score (no 3D needed)
+const T = JSON.parse(document.getElementById('tables').textContent), D = JSON.parse(document.getElementById('data').textContent);
+const $ = id => document.getElementById(id);
+const PERMS = T.moves.map(m => m.perm), NAMES = T.moves.map(m => m.name), INV = T.moves.map(m => m.inverse);
+const SOLVED = T.solved, OPP = [3, 4, 5, 0, 1, 2], GOD = 20;
+const turn = (s, m) => { const p = PERMS[m], o = new Array(54); for (let i = 0; i < 54; i++) o[i] = s[p[i]]; return o; };
+const keyOf = s => s.join('');
+function reduceMoves(moves) {                       // same as cube_core.reduce_moves
+  const st = [];
+  for (const m of moves) {
+    const f = Math.floor(m / 3), a = m % 3 + 1, L = st.length;
+    if (L && st[L - 1][0] === f) { const n = (st[L - 1][1] + a) % 4; if (n) st[L - 1][1] = n; else st.pop(); }
+    else if (L >= 2 && st[L - 1][0] === OPP[f] && st[L - 2][0] === f) { const n = (st[L - 2][1] + a) % 4; if (n) st[L - 2][1] = n; else st.splice(L - 2, 1); }
+    else st.push([f, a]);
+    const K = st.length;
+    if (K >= 2 && st[K - 1][0] === OPP[st[K - 2][0]] && st[K - 1][0] < st[K - 2][0]) [st[K - 1], st[K - 2]] = [st[K - 2], st[K - 1]];
+  }
+  return st.map(([f, a]) => 3 * f + a - 1);
+}
+function* levels(start, depth) {                    // breadth-first: yields [distance, [states]]
+  const seen = new Set([keyOf(start)]); let fr = [start]; yield [0, fr];
+  for (let d = 1; d <= depth; d++) {
+    const nx = [];
+    for (const s of fr) for (let m = 0; m < 18; m++) { const t = turn(s, m), k = keyOf(t); if (!seen.has(k)) { seen.add(k); nx.push(t); } }
+    fr = nx; yield [d, fr];
+  }
+}
+let BALL = null; const K1 = 4, K2 = 3;              // exact for d <= 7
+function bounds(s, reducedLen) {
+  if (!BALL) { BALL = new Map(); for (const [d, fr] of levels(SOLVED, K1)) for (const x of fr) BALL.set(keyOf(x), d); }
+  for (const [j, fr] of levels(s, K2)) {
+    let best = 99; for (const x of fr) { const d = BALL.get(keyOf(x)); if (d !== undefined && d + j < best) best = d + j; }
+    if (best < 99) return [best, best];
+  }
+  return [K1 + K2 + 1, Math.max(K1 + K2 + 1, Math.min(GOD, reducedLen))];
+}
+window.__site = { bounds, turn, reduceMoves, SOLVED, NAMES };
+
+// ---------------------------------------------------------------- charts
+const NS = 'http://www.w3.org/2000/svg';
+const el = (n, a, p, t) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (t !== undefined) e.textContent = t; if (p) p.appendChild(e); return e; };
+const MARK = '#00a5bd', AMB = '#c98a00';
+// series: {color, lo:[[x,y]], hi:[[x,y]]} (lo optional -> band)
+function chart(fig, o) {
+  const W = 520, H = o.h || 250, L = 44, R = 14, Tp = 12, B = 34;
+  fig.querySelectorAll('svg,.tip').forEach(e => e.remove());
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': o.label }, null);
+  fig.insertBefore(svg, fig.querySelector('.legend'));
+  const X = v => L + (v - o.x[0]) / (o.x[1] - o.x[0]) * (W - L - R), Y = v => H - B - (v - o.y[0]) / (o.y[1] - o.y[0]) * (H - B - Tp);
+  for (const t of o.yt) { el('line', { x1: L, x2: W - R, y1: Y(t), y2: Y(t), stroke: '#0c2833' }, svg); el('text', { x: L - 7, y: Y(t) + 4, 'text-anchor': 'end' }, svg, t); }
+  for (const t of o.xt) el('text', { x: X(t[0]), y: H - B + 17, 'text-anchor': 'middle' }, svg, t[1]);
+  el('text', { x: (L + W - R) / 2, y: H - 2, 'text-anchor': 'middle' }, svg, o.xl);
+  if (o.ref) { el('line', { x1: L, x2: W - R, y1: Y(o.ref[0]), y2: Y(o.ref[0]), stroke: '#7f9fae', 'stroke-dasharray': '4 4' }, svg); el('text', { x: W - R, y: Y(o.ref[0]) - 6, 'text-anchor': 'end' }, svg, o.ref[1]); }
+  const path = a => a.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join('');
+  for (const s of o.series) {
+    if (s.hi.length < 1) continue;
+    if (s.lo) { el('path', { d: path(s.hi) + path(s.lo.slice().reverse()).replace('M', 'L') + 'Z', fill: s.color, opacity: .28 }, svg);
+      el('path', { d: path(s.lo), fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round' }, svg); }
+    el('path', { d: path(s.hi), fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round' }, svg);
+    if (o.dots) { const p = s.hi[s.hi.length - 1]; el('circle', { cx: X(p[0]), cy: Y(p[1]), r: 5, fill: '#00e5ff', stroke: '#061019', 'stroke-width': 2 }, svg); }
+  }
+  const tip = document.createElement('div'); tip.className = 'tip'; fig.appendChild(tip);
+  const cross = el('line', { y1: Tp, y2: H - B, stroke: '#7f9fae', visibility: 'hidden' }, svg);
+  const move = e => {
+    const r = svg.getBoundingClientRect(), xv = o.x[0] + ((e.clientX - r.left) / r.width * W - L) / (W - L - R) * (o.x[1] - o.x[0]);
+    const lines = []; let px = null;
+    for (const s of o.series) { if (!s.hi.length) continue; let i = 0; s.hi.forEach((p, j) => { if (Math.abs(p[0] - xv) < Math.abs(s.hi[i][0] - xv)) i = j; }); px = s.hi[i][0]; lines.push(o.fmt(s, i)); }
+    if (px === null) return;
+    cross.setAttribute('x1', X(px)); cross.setAttribute('x2', X(px)); cross.setAttribute('visibility', 'visible');
+    tip.textContent = lines.join('\n'); tip.style.display = 'block';
+    const fr = fig.getBoundingClientRect(), cx = r.left - fr.left + X(px) / W * r.width;
+    tip.style.left = Math.max(0, Math.min(fr.width - tip.offsetWidth, cx + 10)) + 'px'; tip.style.top = (r.top - fr.top + 6) + 'px';
+  };
+  svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move);
+  svg.addEventListener('pointerleave', () => { tip.style.display = 'none'; cross.setAttribute('visibility', 'hidden'); });
+}
+const rng = (a, b) => Math.abs(a - b) < .005 ? a.toFixed(1) : `${a.toFixed(1)} to ${b.toFixed(1)}`;
+
+// ---------------------------------------------------------------- static content
+const cell = (tr, t, c) => { const d = document.createElement('td'); d.textContent = t; if (c) d.className = c; tr.appendChild(d); return d; };
+const row = id => document.querySelector(`#${id} tbody`).appendChild(document.createElement('tr'));
+D.S.forEach((S, d) => {
+  const tr = row('ladder'); cell(tr, d, 'n'); cell(tr, S.toFixed(2), 'n'); cell(tr, (100 * (1 - S / D.Smax)).toFixed(1).replace('-0.0', '0.0') + '%', 'n');
+  const b = document.createElement('div'); b.className = 'bar'; b.style.width = 100 * S / D.Smax + '%'; cell(tr, '').appendChild(b);
+  cell(tr, (d >= 16 ? '≈ ' : '') + BigInt(D.counts[d]).toLocaleString('en-US'), 'n');
+});
+for (const b of D.board) { const tr = row('board'); cell(tr, { done: '✓ Done', active: '▶ Now', next: '○ Next' }[b.state], 'st ' + b.state); cell(tr, b.item); cell(tr, b.note, 'dim'); }
+for (const r of D.bench) { const tr = row('bench'); cell(tr, r.when); cell(tr, r.name); cell(tr, r.model, 'dim'); cell(tr, r.solved, 'n'); cell(tr, r.mean_len.toFixed(2), 'n'); cell(tr, r.secs.toFixed(1), 'n'); }
+for (const l of D.log) { const tr = row('logt'); cell(tr, l.date, 'dim').style.whiteSpace = 'nowrap'; cell(tr, l.text); }
+$('built').textContent = D.built;
+function figure(title, sub, legend) {
+  const f = document.createElement('figure'); f.innerHTML = '<figcaption><b></b><br><span class="dim"></span></figcaption>' + (legend ? '<div class="legend"></div>' : '');
+  f.querySelector('b').textContent = title; f.querySelector('span').textContent = sub;
+  for (const [c, t] of legend || []) { const s = document.createElement('span'), i = document.createElement('i'); i.style.background = c; s.append(i, t); f.querySelector('.legend').appendChild(s); }
+  $('charts').appendChild(f); return f;
+}
+const waiting = (t, s) => figure(t, s);
+if (D.paths) {
+  const P = D.paths.rows, f = figure('Entropy along a random scramble', `Mean of ${D.paths.n} synthetic scrambles, in bits. The band is the proven range.`);
+  const kx = P[P.length - 1][0];
+  chart(f, { label: 'Mean entropy score by scramble step', x: [0, kx], y: [0, 70], yt: [0, 20, 40, 60], xt: [0, 5, 10, 15, 20, 25].filter(k => k <= kx).map(k => [k, k]), xl: 'moves in the scramble', ref: [D.Smax, 'every state: 65.23'],
+    series: [{ color: MARK, lo: P.map(r => [r[0], r[1]]), hi: P.map(r => [r[0], r[2]]) }], fmt: (s, i) => `after ${P[i][0]} moves\n${rng(P[i][1], P[i][2])} bits` });
+} else waiting('Entropy along a random scramble', 'Not run yet. Pipeline stage 8 fills this in.');
+if (D.depth) {
+  const P = D.depth, kx = P[P.length - 1][0], ym = Math.ceil(Math.max(...P.map(r => r[2])));
+  const f = figure('How much a state hides its scramble length', 'H(K|s) from the depth model, in bits, by true scramble length.');
+  chart(f, { label: 'Depth posterior entropy by scramble length', x: [P[0][0], kx], y: [0, ym], yt: [...Array(ym + 1).keys()], xt: [1, 5, 10, 15, 20, 25].filter(k => k <= kx).map(k => [k, k]), xl: 'true scramble length k',
+    series: [{ color: MARK, hi: P.map(r => [r[0], r[2]]) }], fmt: (s, i) => `k = ${P[i][0]}\nH(K|s) = ${P[i][2].toFixed(2)} bits\nmean guess ${P[i][1].toFixed(1)}` });
+} else waiting('How much a state hides its scramble length', 'Full depth model not trained yet. Pipeline stage 5 fills this in.');
+if (D.curves.length) {
+  const C = D.curves, xm = Math.max(...C.map(c => c.pts[c.pts.length - 1][0])), col = [MARK, AMB];
+  const f = figure('What the solver network thinks a deep scramble costs', 'Mean predicted moves for 30-move scrambles. A flat line does not mean no progress: solves rose from 68 to 87 of 100 between 60k and 400k.', C.length > 1 ? C.map((c, i) => [col[i], c.name]) : null);
+  chart(f, { label: 'Predicted distance of deep scrambles during training', x: [0, xm], y: [0, 20], yt: [0, 5, 10, 15, 20], xt: [0, .25, .5, .75, 1].map(u => [u * xm, Math.round(u * xm / 1000) + 'k']), xl: 'training iterations', ref: [18, 'true distance, about 18'],
+    series: C.map((c, i) => ({ color: col[i], hi: c.pts, name: c.name })), fmt: (s, i) => `${s.name}, ${s.hi[i][0].toLocaleString('en-US')} iters\n${s.hi[i][1].toFixed(1)} moves` });
+}
+
+// ---------------------------------------------------------------- live path
+let state = SOLVED.slice(), hist = [], path = [[0, 0, 0]], span = 12;
+function readout() {
+  const [, lo, hi] = path[path.length - 1], a = D.S[lo], b = D.S[hi], ex = lo === hi, pc = S => Math.max(0, 100 * (1 - S / D.Smax));
+  $('oS').textContent = ex ? a.toFixed(2) : `${a.toFixed(0)}–${b.toFixed(0)}`;
+  $('oP').textContent = ex ? pc(a).toFixed(1) + '%' : `${pc(b).toFixed(0)}–${pc(a).toFixed(0)}%`;
+  $('oD').textContent = ex ? lo : `${lo}–${hi}`;
+  $('oMsg').textContent = lo === 0 ? 'Solved. Only one state in the set.' : ex ? `Exact. ${Math.round(Math.pow(2, a)).toLocaleString('en-US')} states are at least this close to solved.` : 'Too deep for an exact answer in the browser, so this is the proven range.';
+  const at = path.map((p, i) => [i, p]);
+  chart($('live'), { h: 170, dots: true, label: 'Entropy score after each move', x: [0, Math.max(span, path.length - 1)], y: [0, 70], yt: [0, 20, 40, 60], xt: Array.from({ length: Math.floor(Math.max(span, path.length - 1) / 4) + 1 }, (_, i) => [4 * i, 4 * i]), xl: 'moves made (bits, up)',
+    series: [{ color: MARK, lo: at.map(([i, p]) => [i, D.S[p[1]]]), hi: at.map(([i, p]) => [i, D.S[p[2]]]) }],
+    fmt: (s, i) => `move ${i}${path[i][0] ? ': ' + path[i][0] : ''}\n${rng(D.S[path[i][1]], D.S[path[i][2]])} bits` });
+}
+function commit(m) {                                 // one finished turn
+  state = turn(state, m); hist.push(m);
+  const [lo, hi] = bounds(state, reduceMoves(hist).length); path.push([NAMES[m], lo, hi]);
+  for (let i = path.length - 2; i > 0; i--) { path[i][1] = Math.max(path[i][1], path[i + 1][1] - 1); path[i][2] = Math.min(path[i][2], path[i + 1][2] + 1); }
+  for (let i = 1; i < path.length; i++) { path[i][1] = Math.max(path[i][1], path[i - 1][1] - 1); path[i][2] = Math.min(path[i][2], path[i - 1][2] + 1); }
+  readout();
+}
+const view3d = { ready: false };
+const queue = []; let paused = matchMedia('(prefers-reduced-motion: reduce)').matches, auto = !paused, waitUntil = 0;
+function scramble(n) {
+  state = SOLVED.slice(); hist = []; path = [['', 0, 0]]; queue.length = 0; span = n; if (view3d.reset) view3d.reset();
+  let lf = -1; for (let i = 0; i < n; i++) { let f; do f = Math.floor(Math.random() * 6); while (f === lf); queue.push(3 * f + Math.floor(Math.random() * 3)); lf = f; }
+  readout();
+}
+function unwind() { queue.length = 0; const r = reduceMoves(hist).reverse().map(m => INV[m]); span = path.length - 1 + r.length; queue.push(...r); }
+document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { auto = false; setPause(false); scramble(+b.dataset.n); });
+$('back').onclick = () => { auto = false; setPause(false); if (view3d.settle) view3d.settle(); unwind(); };
+function setPause(p) { paused = p; $('pause').setAttribute('aria-pressed', p); $('pause').textContent = p ? 'Play' : 'Pause'; }
+$('pause').onclick = () => setPause(!paused);
+setPause(paused); readout();
+function autopilot(now) {                            // scramble, hold, undo, hold, repeat
+  if (!auto || queue.length || now < waitUntil) return;
+  const solved = keyOf(state) === keyOf(SOLVED);
+  if (!autopilot.armed) { autopilot.armed = true; waitUntil = now + 1800; return; }
+  autopilot.armed = false; if (solved) scramble(12); else unwind();
+}
+setInterval(() => { if (view3d.ready || paused || document.hidden) return; autopilot(performance.now()); if (queue.length) commit(queue.shift()); }, 600);  // no-WebGL fallback
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+const HEX = [0xf4f7fa, 0xe8230a, 0x14c95a, 0xffd60a, 0xff8a00, 0x1f6bff];
+const view = $('view'); let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: location.search.includes('test') }); }
+catch (e) { $('nogl').style.display = 'grid'; throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); view.appendChild(renderer.domElement);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(34, 1, .1, 100); cam.position.set(0, 0, 10.4);
+scene.add(new THREE.AmbientLight(0xffffff, .95));
+const k = new THREE.DirectionalLight(0xffffff, 1.7); k.position.set(4, 7, 8); scene.add(k);
+const f2 = new THREE.DirectionalLight(0x9fdcff, .7); f2.position.set(-7, -3, 2); scene.add(f2);
+const root = new THREE.Group(); scene.add(root); root.rotation.set(.5, -.65, 0);
+const objs = [], stickers = [];
+const body = new THREE.BoxGeometry(.95, .95, .95), bodyMat = new THREE.MeshStandardMaterial({ color: 0x0a0f15, roughness: .5, metalness: .3 });
+const edge = new THREE.EdgesGeometry(body), edgeMat = new THREE.LineBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: .3 });
+for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
+  if (!x && !y && !z) continue; const g = new THREE.Group(); g.position.set(x, y, z);
+  g.add(new THREE.Mesh(body, bodyMat), new THREE.LineSegments(edge, edgeMat)); root.add(g); objs.push({ o: g, p: [x, y, z] });
+}
+const sq = new THREE.Shape(), s = .4, r = .09;
+sq.moveTo(-s + r, -s); sq.lineTo(s - r, -s); sq.quadraticCurveTo(s, -s, s, -s + r); sq.lineTo(s, s - r); sq.quadraticCurveTo(s, s, s - r, s);
+sq.lineTo(-s + r, s); sq.quadraticCurveTo(-s, s, -s, s - r); sq.lineTo(-s, -s + r); sq.quadraticCurveTo(-s, -s, -s + r, -s);
+const sg = new THREE.ShapeGeometry(sq, 6);
+for (const f of T.facelets) {
+  const m = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ roughness: .35, emissiveIntensity: .16 })), [px, py, pz] = f.pos, n = new THREE.Vector3(...f.normal);
+  m.position.set(px + n.x * .482, py + n.y * .482, pz + n.z * .482); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+  root.add(m); stickers[f.index] = m; objs.push({ o: m, p: f.pos });
+}
+for (const q of objs) { q.hp = q.o.position.clone(); q.hq = q.o.quaternion.clone(); }
+const paint = () => stickers.forEach((m, i) => { m.material.color.setHex(HEX[state[i]]); m.material.emissive.setHex(HEX[state[i]]); });
+let anim = null;
+function start(m, now) {
+  const n = T.facelets[9 * Math.floor(m / 3) + 4].normal, a = m % 3 + 1, mem = objs.filter(q => q.p[0] * n[0] + q.p[1] * n[1] + q.p[2] * n[2] === 1), piv = new THREE.Group();
+  root.add(piv); for (const q of mem) piv.add(q.o);
+  anim = { m, mem, piv, ax: new THREE.Vector3(...n), ang: a === 3 ? Math.PI / 2 : -a * Math.PI / 2, u: 0, dur: a === 2 ? 520 : 380 };
+}
+function release() { for (const q of anim.mem) { root.add(q.o); q.o.position.copy(q.hp); q.o.quaternion.copy(q.hq); } root.remove(anim.piv); anim = null; }
+view3d.reset = () => { if (anim) release(); paint(); };
+view3d.settle = () => { if (anim) { const m = anim.m; release(); commit(m); paint(); } };
+new ResizeObserver(() => { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }).observe(view);
+let drag = null;
+view.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; view.setPointerCapture(e.pointerId); });
+view.addEventListener('pointermove', e => { if (!drag) return; root.rotation.y += (e.clientX - drag[0]) * .008; root.rotation.x = Math.max(-1.3, Math.min(1.3, root.rotation.x + (e.clientY - drag[1]) * .008)); drag = [e.clientX, e.clientY]; });
+for (const t of ['pointerup', 'pointercancel']) view.addEventListener(t, () => drag = null);
+let last = performance.now(), gap = 0;
+function frame(now) {
+  const dt = Math.min(50, now - last); last = now;
+  if (!paused) {
+    if (!drag) root.rotation.y += dt * .00022;
+    if (anim) {
+      anim.u = Math.min(1, anim.u + dt / anim.dur); const u = anim.u, e = u < .5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2;
+      anim.piv.quaternion.setFromAxisAngle(anim.ax, anim.ang * e);
+      if (u >= 1) { const m = anim.m; release(); commit(m); paint(); gap = now + 160; }
+    } else { autopilot(now); if (queue.length && now >= gap) start(queue.shift(), now); }
+  }
+  renderer.render(scene, cam); requestAnimationFrame(frame);
+}
+paint(); view3d.ready = true; requestAnimationFrame(frame);
+</script>
+</body>
+</html>

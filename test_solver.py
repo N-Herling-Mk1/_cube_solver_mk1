@@ -96,6 +96,37 @@ def test_target_chunking_changes_nothing():
     assert torch.allclose(a[0], a[1], atol=1e-5) and a[0][0] == 0
 
 
+def test_state_counts_and_entropy_scale():
+    import state_entropy as se
+    d = np.argmax(_c > 0, axis=1)
+    assert [int((d == k).sum()) for k in range(5)] == se.COUNTS[:5]          # our table vs cube20.org
+    assert abs(sum(se.COUNTS) / cc.GROUP_ORDER - 1) < 0.02                   # d >= 16 are rounded estimates
+    assert se.S_BITS[0] == 0 and (np.diff(se.S_BITS) >= 0).all() and abs(se.S_BITS[20] - cc.LOG2_GROUP) < 1e-9
+
+
+def test_exact_distance_beyond_the_table():
+    # k=2 table + meet in the middle must reproduce the k=4 table's distances exactly
+    import state_entropy as se
+    small = os.path.join(TMP, "k2.npz")
+    with contextlib.redirect_stdout(io.StringIO()):
+        p, c, n = build_table(2, "face")
+    np.savez(small, packed=p, counts=c, n_paths=n, kmax=2, prune="face")
+    ex, d = se.ExactDistance(small), np.argmax(_c > 0, axis=1)
+    assert [len(b) for b in ex.balls] == [1, 18, 243]
+    for i in np.random.default_rng(0).choice(len(_p), 300, replace=False):
+        assert ex.bounds(cc.unpack_states(_p[i])[0]) == (d[i], d[i])
+    assert ex.bounds(_states(1, 12)[0])[0] == 5
+
+
+def test_path_bounds_hold():
+    import state_entropy as se
+    sc = se.PathScorer(TABLE)
+    mv = cc.random_moves(14, np.random.default_rng(7))
+    R = sc.score(mv)
+    assert len(R) == 15 and R[0]["d_hi"] == 0 and all(r["d_lo"] <= r["d_hi"] <= r["step"] for r in R)
+    assert all(abs(a["d_lo"] - b["d_lo"]) <= 1 and abs(a["d_hi"] - b["d_hi"]) <= 1 for a, b in zip(R, R[1:]))
+
+
 def _train(*args):
     old = sys.argv
     sys.argv = ["cost_to_go.py", "--arch", "wide", "--h1", "64", "--hidden", "32", "--blocks", "1", "--batch", "64",
