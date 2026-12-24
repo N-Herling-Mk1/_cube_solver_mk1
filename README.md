@@ -1,0 +1,62 @@
+# cube_tracker
+
+A 3×3×3 Rubik's cube state tracker with three parts:
+
+1. **Interactive cube:** a 3D page (`cube3d.html`) and a terminal version (`cube_repl.py`).
+2. **Scramble scoring:** exact path counts and distances for states up to 5 moves from solved, plus a learned depth posterior $P(k\mid s)$ for deeper ones.
+3. **Learned solver:** a cost-to-go network $J(s)$ trained by approximate value iteration (the DeepCubeA method), used by a batch weighted A\* search. Every solution is replayed and checked.
+
+Definitions, conventions and full results are in [`A_cube_spec.md`](A_cube_spec.md). Open work is in [`TODO.md`](TODO.md).
+
+> **SYNTHETIC DATA.** All training and benchmark states are generated random scrambles from solved. No recorded human solves are used.
+
+## Results so far
+
+Same 100 scrambles throughout (seed 1, 1–25 random moves), RTX 4070 SUPER, 400k-iteration $J$, $N=10^4$, 20M-node cap.
+
+| Solver | Solved | Mean moves | Mean time per state |
+|---|---|---|---|
+| Learned, $\lambda=0.6$ | 100/100 | 11.91 | 6.0 s |
+| Learned, best of $\lambda=0.6,\ 0.8$ | 100/100 | 11.64 | 24.8 s |
+| Kociemba two-phase, 25 s limit | 100/100 | 11.64 | 25 s |
+
+- Solutions are valid but **not guaranteed optimal**. On the 19 states whose exact distance is known ($d\le5$), all were optimal.
+- This compares equal wall-clock time, not equal compute (GPU against CPU).
+- Known weakness: $J$ levels off near 13 on deep scrambles, where the true distance is about 18.
+
+## Setup (Windows, PowerShell)
+
+Needs Python 3.10+. Creates the venv `C:\venvs\cube`, installs the packages and runs both test files.
+
+```powershell
+Get-ChildItem -Recurse -File | Unblock-File
+.\setup.ps1          # NVIDIA GPU
+.\setup.ps1 -Cpu     # no NVIDIA GPU: works, but slowly
+```
+
+## Use
+
+```powershell
+$py = "C:\venvs\cube\Scripts\python.exe"
+start .\cube3d.html                      # 3D cube (needs internet for three.js)
+& $py cube_repl.py                       # terminal cube; try: s 12, score, solve
+& $py solve.py --moves "R U F2 D' L B2 U R'" --exact-table results\score_table_face_k5.npz --endgame
+.\run_pipeline.ps1 -Only 3               # one pipeline stage (1-7, listed in the script)
+```
+
+## Files
+
+| File | Role |
+|---|---|
+| `cube_core.py` | engine: moves derived from geometry, tracker, legality, features |
+| `cube_repl.py`, `cube3d.html` | terminal cube, 3D cube (`make_viewer.py` builds it from `cube3d_template.html`) |
+| `score_exact.py`, `entropy_walk.py` | exact score table, entropy curve |
+| `make_dataset.py`, `depth_model.py` | SYNTH dataset, depth model $P(k\mid s)$ |
+| `nets.py`, `cost_to_go.py` | networks, training of $J(s)$ |
+| `solve.py` | solver and benchmark |
+| `compare_twophase.py`, `compare_bench.py` | comparison with Kociemba two-phase; diff of two benchmark files |
+| `test_cube_core.py`, `test_solver.py` | 18 engine tests, 9 solver and trainer tests |
+| `models/` | trained $J$ (`ctg_model.pt`), training logs, benchmark results |
+| `results/` | exact score table ($d\le5$); entropy curve (quick settings only) |
+
+Not tracked, rebuilt when needed: `data/`, `twophase/` (about 10 min on the first `compare_twophase.py` run), and all other `.pt` files.

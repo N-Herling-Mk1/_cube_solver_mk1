@@ -1,0 +1,101 @@
+i,walk_depth,reduced_len,exact_d,ours_len,ref_len,ours_minus_ref,verdict,best_known_upper_bound,ref_secs,ref_solution
+0,12,12,,12,12,0,tie,12,25.0,L' U' F' B' R L2 F2 B2 U2 R' U' D'
+1,13,13,,13,13,0,tie,13,25.0,U' R2 D' R2 D2 F2 U L U' F D' F2 D
+2,19,19,,20,19,1,ours_suboptimal,19,25.0,B2 R2 F2 U2 L2 B' D' F' D' F2 D' L' R' B' U F D2 B' F2
+3,24,24,,19,16,3,ours_suboptimal,16,25.0,B F2 D2 R2 U' R' B D' U B' F' L2 U F' R' D2
+4,1,1,1,1,1,0,tie,1,0.0,B
+5,4,4,4,4,4,0,tie,4,25.0,R' L D2 B'
+6,21,21,,18,19,-1,ours_shorter,18,25.0,L2 R2 B2 U' F2 R2 U B' L R' D B' D' B2 L' B' F' L U2
+7,24,22,,19,19,0,tie,19,25.0,U2 R2 B' R L' U2 B2 D' F2 R B D2 B U2 L2 F' R2 U2 L2
+8,7,7,,7,7,0,tie,7,25.0,U L' F D F' L' U
+9,8,8,,8,8,0,tie,8,25.0,L B' L2 B' U B R L'
+10,22,21,,14,15,-1,ours_shorter,14,25.0,R L2 B' R L D F2 D L2 D L2 D2 L2 F2 L'
+11,11,9,,8,8,0,tie,8,25.0,F D2 L2 B2 U L2 D' F
+12,7,7,,7,7,0,tie,7,25.0,R' U' D2 B2 L2 D2 B
+13,21,21,,18,19,-1,ours_shorter,18,25.0,D2 R F2 L2 U' R2 D' B U' F L2 U' L' D2 B2 D2 R' U2 L
+14,7,7,,7,7,0,tie,7,25.0,F' U2 B' R' L2 D2 B
+15,11,10,,7,7,0,tie,7,25.0,F' U' F B' D2 F' B
+16,17,17,,18,19,-1,ours_shorter,17,25.0,F R2 F' D2 F' L2 F2 L' F2 D' L R2 D' R U2 R U B R
+17,14,12,,12,12,0,tie,12,25.0,F' D B R' U' F' L D2 F' B2 R2 B'
+18,3,3,3,3,3,0,tie,3,25.0,F2 L2 U'
+19,1,1,1,1,1,0,tie,1,0.0,R
+20,22,18,,14,14,0,tie,14,25.0,F D' L2 F' D F' D2 F D F2 B D2 L U2
+21,19,19,,18,18,0,tie,18,25.0,D2 R' U2 F2 U' B R U2 R' D' B2 U' L2 U2 D2 B2 L2 D'
+22,21,20,,17,17,0,tie,17,25.0,U' F2 U' D F' L2 F' L B2 D' R2 F2 U' B2 R2 D2 R2
+23,14,12,,12,12,0,tie,12,25.0,D' R2 L' F2 B' U' F B U2 D R U
+24,21,16,,15,15,0,tie,15,25.0,F' D2 U2 B2 U' R' F L2 B2 L2 D U2 B L' B'
+25,9,8,,8,8,0,tie,8,25.0,L' U2 D' R' L' F B2 R2
+26,12,12,,12,12,0,tie,12,25.0,F' D B D2 B' R2 L' F' U' R L B
+27,20,20,,18,19,-1,ours_shorter,18,25.0,B U2 B2 L2 D2 F R2 F' L D L F' L2 F2 L' B' U' R2 D'
+28,4,4,4,4,4,0,tie,4,25.0,L' F' D2 R2
+29,8,7,,7,7,0,tie,7,25.0,B2 R L' B L' D' L2
+30,4,4,4,4,4,0,tie,4,25.0,B2 L' U2 L2
+31,12,10,,10,10,0,tie,10,25.0,L F L F' U' B2 U F U' D2
+32,25,25,,16,16,0,tie,16,25.0,L' U2 D' R U L D' R' F' R2 L2 F' R' D2 L B2
+33,4,4,4,4,4,0,tie,4,25.0,L U' L2 F2
+34,10,10,,10,10,0,tie,10,25.0,D' F' B U' B' R' F' B' U D2
+35,11,11,,11,11,0,tie,11,25.0,F' B2 U B2 U2 D B' D B U2 F
+36,23,17,,19,18,1,ours_suboptimal,17,25.0,U2 R2 B D L U F2 R' B2 L D2 L2 D' B' R2 F D2 B'
+37,6,6,,6,6,0,tie,6,25.0,U' R2 D' R' U' D'
+38,13,11,,11,11,0,tie,11,25.0,U' F L2 U' B L' F2 B U2 R2 D'
+39,7,7,,7,7,0,tie,7,25.0,F D' B' U B2 L2 F
+40,1,1,1,1,1,0,tie,1,0.0,R
+41,19,19,,19,18,1,ours_suboptimal,18,25.0,U2 L2 B D2 B' D2 R D' R2 D2 L' F' D F' D L B' F
+42,2,2,2,2,2,0,tie,2,25.0,D F
+43,8,5,5,5,5,0,tie,5,25.0,F B2 R U2 F2
+44,13,13,,13,13,0,tie,13,25.0,F2 L2 F2 L2 U2 B' U' B' D F R2 U2 L
+45,13,13,,12,12,0,tie,12,25.0,R2 L2 B2 U2 F L2 U' B2 D2 B U' L2
+46,3,3,3,3,3,0,tie,3,25.0,U B2 D2
+47,25,25,,20,19,1,ours_suboptimal,19,25.0,U2 R2 B2 D2 L R2 B2 R' D R2 D2 U F' L2 B R2 U' L B2
+48,19,16,,15,15,0,tie,15,25.0,L' F2 D' L' F2 D B R2 D2 B L R U B R
+49,25,24,,17,19,-2,ours_shorter,17,25.0,F B U2 F' L2 U R L U L' U B' R2 L' U2 R2 D2 F2 L'
+50,3,3,3,3,3,0,tie,3,25.01,R2 F' D
+51,19,19,,18,18,0,tie,18,25.0,R L2 B' U' F2 U2 L F' B L B L2 U' R' L D2 R' L2
+52,8,5,5,5,5,0,tie,5,25.0,D2 L' B2 R' U'
+53,14,14,,14,14,0,tie,14,25.0,B2 D2 R2 F' U B R2 B2 F' L R2 F2 L U'
+54,24,24,,19,18,1,ours_suboptimal,18,25.0,R U2 L2 F2 D2 B' R D' R U F' L R' F R2 D' R U'
+55,7,7,,7,7,0,tie,7,25.0,F' B2 U' L D' B R2
+56,19,17,,20,19,1,ours_suboptimal,17,25.0,B D' B R2 B2 L U L B U' F B2 L D2 L B2 R' F2 B2
+57,5,5,5,5,5,0,tie,5,25.0,U2 F' R D' R
+58,9,9,,9,9,0,tie,9,25.0,F' B2 R L' D L' U' D2 R
+59,25,25,,18,19,-1,ours_shorter,18,25.0,L' B2 U2 R' F U D' L B' R' B2 L2 D R2 D2 L2 U' F2 U2
+60,11,11,,11,11,0,tie,11,25.0,D' F R2 F R2 L2 B R' B U2 L2
+61,13,13,,11,11,0,tie,11,25.0,L U2 R L2 B2 R' F' L U2 R L
+62,8,6,,6,6,0,tie,6,25.0,U2 L2 F' R U' B
+63,3,3,3,3,3,0,tie,3,25.0,R L' D2
+64,11,11,,11,11,0,tie,11,25.0,D' B2 R B' L' U' B2 R' B' R2 U
+65,16,16,,18,16,2,ours_suboptimal,16,25.0,B R2 F' D2 R' F' L R2 B F2 U F' U F D' B'
+66,12,12,,12,12,0,tie,12,25.0,U F2 D F2 R' D2 B' R L' U2 F' B2
+67,20,20,,19,19,0,tie,19,25.0,R2 B D' F2 U' B' L' U2 R2 D2 B' D2 R' U2 L' F2 R U2 L'
+68,10,9,,9,9,0,tie,9,25.0,B2 D F D' R' L2 B2 U2 D'
+69,16,16,,16,18,-2,ours_shorter,16,25.0,L2 U2 R U B2 L' B U2 R D2 L2 D2 F2 U2 B2 L2 B R2
+70,20,19,,19,19,0,tie,19,25.0,R U' F B' U' F2 U2 R L' F D R2 F2 B2 R' D2 F2 R' U2
+71,23,17,,18,19,-1,ours_shorter,17,25.0,D2 B' U2 B L2 B2 R2 U' L2 B D' L F2 D2 F2 D2 R F U
+72,11,11,,11,11,0,tie,11,25.0,U' F' B' U' R B' L2 U2 D' B' L2
+73,1,1,1,1,1,0,tie,1,0.0,D
+74,18,18,,16,16,0,tie,16,25.0,R2 F' R2 B2 D' U2 L' D B D' L' F2 R' U2 B2 F
+75,14,14,,14,14,0,tie,14,25.0,R D2 R D F' B' D2 B2 U2 L F2 B' D2 B'
+76,22,20,,19,19,0,tie,19,25.0,R B' U B2 L2 F' L B' D B2 L F' R' D L2 U D' L2 F2
+77,12,12,,12,12,0,tie,12,25.0,F2 D2 F B L2 D R2 D2 R2 U' D2 L
+78,10,9,,9,9,0,tie,9,25.0,D' R D2 R2 L2 B' R L2 F'
+79,2,2,2,2,2,0,tie,2,25.0,B' D2
+80,12,12,,10,10,0,tie,10,25.0,B2 R2 D' F2 U' B2 D F R' D'
+81,17,17,,18,19,-1,ours_shorter,17,25.0,L' U B2 D2 L' F' B U' D R' F D F2 U D L2 B2 D2 B2
+82,20,20,,20,19,1,ours_suboptimal,19,25.0,U2 F2 D B2 L2 R2 U' R2 U R2 B' R' U2 B2 U2 L2 U R2 F
+83,22,22,,19,19,0,tie,19,25.0,L2 B2 U2 R' U2 L' B F D B' L R2 F' R U' F2 D2 F' U'
+84,6,6,,6,6,0,tie,6,25.0,R L' D2 R2 U2 D2
+85,15,15,,15,18,-3,ours_shorter,15,25.0,R2 B' U2 R2 B F' R U F' U2 L D' F D2 B2 L R2 D'
+86,21,13,,13,13,0,tie,13,25.0,F2 B' U' R L2 U2 F' B' U2 F B2 R L
+87,7,7,,7,7,0,tie,7,25.0,R' B' U' R2 U' F' U
+88,9,9,,9,9,0,tie,9,25.0,L' B2 D' F B' U L' U B2
+89,21,19,,18,18,0,tie,18,25.0,D L2 F2 U B2 L D2 L' R B L' D2 U2 F' L2 U R' U'
+90,15,15,,19,15,4,ours_suboptimal,15,25.0,D2 L2 F2 R' F' D L' R2 U2 F' R2 F D B2 R'
+91,13,13,,13,13,0,tie,13,25.0,F D' R' D2 F R' U2 R2 B2 U' R2 F L2
+92,17,17,,17,17,0,tie,17,25.0,F U' B' R F2 U' D F' D F R2 F2 U' D F2 U B2
+93,13,9,,8,8,0,tie,8,25.0,F' B' L2 F2 B2 L' F' R2
+94,25,22,,17,18,-1,ours_shorter,17,25.0,F2 U' D2 B' R U F' B U' F2 R2 D2 L' B2 R D2 R' U2
+95,19,18,,17,17,0,tie,17,25.0,F L U L2 B' D' F2 U2 B2 U L' B' L F2 L2 B2 U'
+96,2,2,2,2,2,0,tie,2,25.0,D2 L
+97,4,4,4,4,4,0,tie,4,25.0,F2 R' L' D'
+98,14,14,,14,14,0,tie,14,25.0,L B' R2 F B' L2 U B L2 B L2 U' D B2
+99,21,21,,17,17,0,tie,17,25.0,U F2 U2 L2 B U2 B' R2 B2 D' R' U' F2 D F L2 U'

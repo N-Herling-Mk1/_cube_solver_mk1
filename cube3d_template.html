@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CUBE_TRACKER // MK1 — 3D</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #04070b; --panel: #061019; --line: #0e3a48; --cyan: #00e5ff; --amber: #ffb000;
+    --red: #e8230a; --dim: #4b6b7a; --text: #cfe9f2;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: 'Share Tech Mono', ui-monospace, Consolas, monospace; overflow: hidden; }
+  #app { display: grid; grid-template-columns: 1fr 380px; height: 100vh; }
+  #view { position: relative; min-width: 0; }
+  #view canvas { display: block; }
+  #hud { position: absolute; left: 14px; bottom: 12px; font-size: 12px; color: var(--dim); pointer-events: none; line-height: 1.6; }
+  #hud b { color: var(--cyan); font-weight: normal; }
+  #status { position: absolute; left: 14px; top: 12px; font-family: Orbitron; font-weight: 800; letter-spacing: .2em; font-size: 14px; }
+  #status.solved { color: var(--cyan); text-shadow: 0 0 12px rgba(0,229,255,.6); }
+  #status.scrambled { color: var(--amber); }
+  #pending { position: absolute; right: 14px; top: 12px; color: var(--amber); font-size: 13px; }
+  #panel { background: var(--panel); border-left: 1px solid var(--line); padding: 14px 16px 30px; overflow-y: auto; }
+  h1 { font-family: Orbitron; font-weight: 800; font-size: 15px; letter-spacing: .18em; color: var(--cyan); margin: 0; }
+  .sub { color: var(--dim); font-size: 11px; margin: 2px 0 12px; letter-spacing: .08em; }
+  h2 { font-family: Orbitron; font-weight: 500; font-size: 10.5px; letter-spacing: .22em; color: var(--dim);
+       margin: 16px 0 7px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+  .moves { display: grid; grid-template-columns: 22px repeat(3, 1fr); gap: 5px; align-items: center; }
+  .chip { width: 14px; height: 14px; border-radius: 3px; border: 1px solid #000; }
+  button, .btn { background: transparent; color: var(--cyan); border: 1px solid var(--line); border-radius: 3px;
+    font-family: inherit; font-size: 13px; padding: 5px 0; cursor: pointer; transition: background .12s, border-color .12s; }
+  button:hover, .btn:hover { background: rgba(0,229,255,.10); border-color: var(--cyan); }
+  button:disabled { opacity: .35; cursor: default; }
+  .row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .row > button, .row > .btn { flex: 1; padding: 6px 8px; text-align: center; }
+  input[type=text], input[type=number] { background: #02060a; color: var(--text); border: 1px solid var(--line);
+    border-radius: 3px; font-family: inherit; font-size: 13px; padding: 6px 8px; }
+  input[type=text] { flex: 1; min-width: 0; }
+  input[type=number] { width: 64px; }
+  input[type=range] { flex: 1; accent-color: var(--cyan); }
+  label { font-size: 12px; color: var(--dim); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td { padding: 2px 0; }
+  td:last-child { text-align: right; color: var(--cyan); }
+  .seq { background: #02060a; border: 1px solid var(--line); border-radius: 3px; padding: 6px 8px; font-size: 12.5px;
+    min-height: 30px; max-height: 92px; overflow-y: auto; word-break: break-word; color: var(--text); }
+  .seqlabel { font-size: 11px; color: var(--dim); margin: 7px 0 3px; display: flex; justify-content: space-between; }
+  #net { display: grid; grid-template-columns: repeat(12, 15px); grid-auto-rows: 15px; gap: 2px; justify-content: center; margin-top: 4px; }
+  #net div { border-radius: 2px; }
+  #msg { font-size: 12px; min-height: 16px; margin-top: 4px; }
+  .ok { color: var(--cyan); } .bad { color: var(--red); }
+  .keys { font-size: 11.5px; color: var(--dim); line-height: 1.7; }
+  .keys b { color: var(--text); font-weight: normal; }
+  input[type=file] { display: none; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="view">
+    <div id="status" class="solved">SOLVED</div>
+    <div id="pending"></div>
+    <div id="hud"><b>drag</b> orbit &nbsp; <b>wheel</b> zoom &nbsp; <b>u r f d l b</b> turn &nbsp; <b>shift</b> = ' &nbsp; <b>2</b>+face = half &nbsp; <b>backspace</b> undo</div>
+  </div>
+  <div id="panel">
+    <h1>CUBE_TRACKER // MK1</h1>
+    <div class="sub">3×3×3 · 6 faces × 9 stickers · HTM · tables from cube_core.py</div>
+
+    <h2>MOVES</h2>
+    <div class="moves" id="movegrid"></div>
+
+    <h2>SEQUENCE</h2>
+    <div class="row"><input type="text" id="seqIn" placeholder="R U R' U2 ..."><button id="runSeq" style="flex:0 0 64px">RUN</button></div>
+    <div class="row">
+      <button id="scrBtn">SCRAMBLE</button><input type="number" id="scrN" value="20" min="1" max="200">
+      <label><input type="checkbox" id="scrAnim" checked> animate</label>
+    </div>
+    <div class="row"><button id="undoBtn">UNDO</button><button id="solveBtn">SOLVE (inverse)</button><button id="resetBtn">RESET</button></div>
+    <div class="row"><label style="flex:0 0 58px">speed</label><input type="range" id="speed" min="0" max="600" value="180"><label id="speedVal" style="flex:0 0 52px;text-align:right">180ms</label></div>
+    <div id="msg"></div>
+
+    <h2>STATE</h2>
+    <table id="metrics"></table>
+    <div class="seqlabel"><span>PATH (raw)</span><span id="lenRaw">0</span></div><div class="seq" id="pathRaw"></div>
+    <div class="seqlabel"><span>REDUCED (upper bound on distance)</span><span id="lenRed">0</span></div><div class="seq" id="pathRed"></div>
+    <div class="seqlabel"><span>INVERSE (a valid solution)</span><span id="lenInv">0</span></div><div class="seq" id="pathInv"></div>
+
+    <h2>NET · 9 STICKERS PER FACE</h2>
+    <div id="net"></div>
+
+    <h2>TRAJECTORY</h2>
+    <div class="row"><button id="expBtn">EXPORT CSV</button><label class="btn" for="csvIn" style="flex:1">LOAD + VERIFY CSV</label><input type="file" id="csvIn" accept=".csv"></div>
+    <div class="keys">Export → <b>python cube_core.py --verify file.csv</b> checks the viewer against Python.<br>
+      Load → replays a CSV from <b>cube_repl.py save</b> and checks every state here.</div>
+  </div>
+</div>
+
+<script type="application/json" id="tables">__CUBE_TABLES__</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+// ------------------------------------------------------------------ tables (single source: cube_core.py)
+const T = JSON.parse(document.getElementById('tables').textContent);
+const FACES = T.conventions.faces;                       // "URFDLB"
+const SOLVED = T.solved;
+const PERMS = T.moves.map(m => m.perm);
+const NAMES = T.moves.map(m => m.name);
+const INV = T.moves.map(m => m.inverse);
+const NAME2IDX = Object.fromEntries(NAMES.map((n, i) => [n, i]));
+const FACE_NORMAL = [0, 1, 2, 3, 4, 5].map(f => T.facelets[9 * f + 4].normal);
+const OPP = [3, 4, 5, 0, 1, 2];
+const CORNERS = Object.values(T.corner_slots), EDGES = Object.values(T.edge_slots);
+const HEX = [0xf4f7fa, 0xe8230a, 0x14c95a, 0xffd60a, 0xff8a00, 0x1f6bff];   // U R F D L B
+const CSS = ['#f4f7fa', '#e8230a', '#14c95a', '#ffd60a', '#ff8a00', '#1f6bff'];
+
+// ------------------------------------------------------------------ logic (data-driven)
+let state = SOLVED.slice();
+let history = [];
+const applyPerm = (s, m) => PERMS[m].map(i => s[i]);
+const faceletString = s => s.map(c => FACES[c]).join('');
+const fmt = ms => ms.map(m => NAMES[m]).join(' ');
+
+function parseSeq(str) {
+  const out = [];
+  for (let tok of str.replace(/,/g, ' ').split(/\s+/).filter(Boolean)) {
+    tok = tok.replace('’', "'");
+    if (tok.endsWith("2'")) tok = tok.slice(0, -1);
+    if (!(tok in NAME2IDX)) throw new Error(`bad move token "${tok}"`);
+    out.push(NAME2IDX[tok]);
+  }
+  return out;
+}
+
+function reduceMoves(moves) {            // port of cube_core.reduce_moves (checked by the test harness)
+  const st = [];
+  for (const m of moves) {
+    const f = Math.floor(m / 3), a = m % 3 + 1, L = st.length;
+    if (L && st[L - 1][0] === f) {
+      const na = (st[L - 1][1] + a) % 4; if (na) st[L - 1][1] = na; else st.pop();
+    } else if (L >= 2 && st[L - 1][0] === OPP[f] && st[L - 2][0] === f) {
+      const na = (st[L - 2][1] + a) % 4; if (na) st[L - 2][1] = na; else st.splice(L - 2, 1);
+    } else st.push([f, a]);
+    const K = st.length;
+    if (K >= 2 && st[K - 1][0] === OPP[st[K - 2][0]] && st[K - 1][0] < st[K - 2][0]) {
+      const t = st[K - 1]; st[K - 1] = st[K - 2]; st[K - 2] = t;
+    }
+  }
+  return st.map(([f, a]) => 3 * f + a - 1);
+}
+const invert = ms => ms.slice().reverse().map(m => INV[m]);
+
+function features(s) {                   // port of cube_core.batch_features
+  let mis = 0;
+  for (let i = 0; i < 54; i++) if (s[i] !== SOLVED[i]) mis++;
+  const solved = sl => sl.every(i => s[i] === SOLVED[i]);
+  const placed = sl => sl.map(i => s[i]).sort().join() === sl.map(i => SOLVED[i]).sort().join();
+  let mix = 0;
+  for (let f = 0; f < 6; f++) {
+    const c = [0, 0, 0, 0, 0, 0];
+    for (let k = 0; k < 9; k++) c[s[9 * f + k]]++;
+    for (const n of c) if (n) { const p = n / 9; mix -= p * Math.log2(p); }
+  }
+  return {
+    misplaced: mis,
+    corners_solved: CORNERS.filter(solved).length, edges_solved: EDGES.filter(solved).length,
+    corners_placed: CORNERS.filter(placed).length, edges_placed: EDGES.filter(placed).length,
+    face_mix_bits: mix,
+  };
+}
+const isSolved = s => s.every((c, i) => c === SOLVED[i]);
+
+// ------------------------------------------------------------------ scene
+const TEST = new URLSearchParams(location.search).has('test');
+const view = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: TEST });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x04070b);
+scene.fog = new THREE.Fog(0x04070b, 14, 30);
+const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
+const HOME_CAM = new THREE.Vector3(5.4, 4.6, 7.0);
+camera.position.copy(HOME_CAM);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.enablePan = false;
+controls.minDistance = 5; controls.maxDistance = 22;
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(5, 9, 7); scene.add(key);
+const fill = new THREE.DirectionalLight(0x9fdcff, 0.55); fill.position.set(-7, -3, -5); scene.add(fill);
+const grid = new THREE.GridHelper(24, 48, 0x00e5ff, 0x0b2c38);
+grid.position.y = -2.7; grid.material.transparent = true; grid.material.opacity = 0.35; scene.add(grid);
+
+const objs = [];                         // every cubie body and sticker, with its home transform
+const cubieGeo = new RoundedBoxGeometry(0.96, 0.96, 0.96, 3, 0.07);
+const cubieMat = new THREE.MeshStandardMaterial({ color: 0x0a0f15, roughness: 0.55, metalness: 0.25 });
+const glowMat = new THREE.LineBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.16 });
+const glowGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(0.965, 0.965, 0.965));
+for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
+  if (!x && !y && !z) continue;
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  g.add(new THREE.Mesh(cubieGeo, cubieMat));
+  g.add(new THREE.LineSegments(glowGeo, glowMat));
+  scene.add(g);
+  objs.push({ obj: g, pos: [x, y, z] });
+}
+const sq = new THREE.Shape(); { const s = 0.40, r = 0.09;
+  sq.moveTo(-s + r, -s); sq.lineTo(s - r, -s); sq.quadraticCurveTo(s, -s, s, -s + r); sq.lineTo(s, s - r);
+  sq.quadraticCurveTo(s, s, s - r, s); sq.lineTo(-s + r, s); sq.quadraticCurveTo(-s, s, -s, s - r);
+  sq.lineTo(-s, -s + r); sq.quadraticCurveTo(-s, -s, -s + r, -s); }
+const stickerGeo = new THREE.ShapeGeometry(sq, 6);
+const stickers = [];
+for (const f of T.facelets) {
+  const mat = new THREE.MeshStandardMaterial({ color: HEX[SOLVED[f.index]], roughness: 0.35, metalness: 0.05,
+                                               emissive: HEX[SOLVED[f.index]], emissiveIntensity: 0.12 });
+  const m = new THREE.Mesh(stickerGeo, mat);
+  const [px, py, pz] = f.pos, [nx, ny, nz] = f.normal;
+  m.position.set(px + nx * 0.484, py + ny * 0.484, pz + nz * 0.484);
+  m.lookAt(px + nx * 3, py + ny * 3, pz + nz * 3);
+  scene.add(m);
+  stickers[f.index] = m;
+  objs.push({ obj: m, pos: f.pos });
+}
+for (const o of objs) { o.homePos = o.obj.position.clone(); o.homeQuat = o.obj.quaternion.clone(); }
+
+function labelSprite(text) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.font = 'bold 76px Orbitron, Consolas, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#00e5ff'; g.shadowColor = '#00e5ff'; g.shadowBlur = 14; g.fillText(text, 64, 68);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: 0.55, depthWrite: false }));
+  s.scale.set(0.55, 0.55, 1);
+  return s;
+}
+FACE_NORMAL.forEach((n, f) => { const s = labelSprite(FACES[f]); s.position.set(n[0] * 2.25, n[1] * 2.25, n[2] * 2.25); scene.add(s); });
+
+// ------------------------------------------------------------------ animation queue
+// The animation is cosmetic: the layer is rotated visually, then every piece snaps back to its
+// home transform and the stickers are recoloured from the permuted state.
+const queue = [];
+let anim = null;
+let speedMs = 180;
+
+function enqueue(m, record = true) { queue.push({ m, record }); if (!anim) startNext(); refreshButtons(); }
+
+function startNext() {
+  if (anim || !queue.length) { refreshButtons(); return; }
+  const { m, record } = queue.shift();
+  const face = Math.floor(m / 3), amt = m % 3 + 1, n = FACE_NORMAL[face];
+  const pivot = new THREE.Group(); scene.add(pivot);
+  const members = objs.filter(o => o.pos[0] * n[0] + o.pos[1] * n[1] + o.pos[2] * n[2] === 1);
+  for (const o of members) pivot.attach(o.obj);
+  anim = { m, record, pivot, members, axis: new THREE.Vector3(n[0], n[1], n[2]),
+           angle: amt === 3 ? Math.PI / 2 : -amt * Math.PI / 2,     // clockwise from outside = -90 deg about the normal
+           t0: performance.now(), dur: speedMs * (amt === 2 ? 1.5 : 1) };
+  if (anim.dur <= 0) finishAnim();
+}
+
+function setAnimProgress(u) {
+  const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+  anim.pivot.quaternion.setFromAxisAngle(anim.axis, anim.angle * e);
+}
+
+function finishAnim() {
+  const a = anim;
+  for (const o of a.members) { scene.attach(o.obj); o.obj.position.copy(o.homePos); o.obj.quaternion.copy(o.homeQuat); }
+  scene.remove(a.pivot);
+  state = applyPerm(state, a.m);
+  if (a.record) history.push(a.m); else history.pop();
+  anim = null;
+  paint();
+  startNext();
+}
+
+function applyInstant(moves) { for (const m of moves) { state = applyPerm(state, m); history.push(m); } paint(); }
+const busy = () => !!anim || queue.length > 0;
+
+// ------------------------------------------------------------------ panel
+const $ = id => document.getElementById(id);
+const msg = (t, cls = '') => { $('msg').textContent = t; $('msg').className = cls; };
+
+const grid2 = $('movegrid');
+for (let f = 0; f < 6; f++) {
+  const chip = document.createElement('div'); chip.className = 'chip'; chip.style.background = CSS[f];
+  grid2.appendChild(chip);
+  for (let k = 0; k < 3; k++) {
+    const m = 3 * f + k, b = document.createElement('button');
+    b.textContent = NAMES[m]; b.onclick = () => enqueue(m);
+    grid2.appendChild(b);
+  }
+}
+
+const netEl = $('net'), netCells = [];
+const NET_ORIGIN = { U: [3, 0], L: [0, 3], F: [3, 3], R: [6, 3], B: [9, 3], D: [3, 6] };
+for (let i = 0; i < 54; i++) {
+  const f = FACES[Math.floor(i / 9)], r = Math.floor((i % 9) / 3), c = i % 3, [c0, r0] = NET_ORIGIN[f];
+  const d = document.createElement('div');
+  d.style.gridColumn = String(c0 + c + 1); d.style.gridRow = String(r0 + r + 1);
+  d.title = `${f}${r}${c} (#${i})`;
+  netEl.appendChild(d); netCells.push(d);
+}
+
+function paint() {
+  for (let i = 0; i < 54; i++) {
+    const mat = stickers[i].material;
+    mat.color.setHex(HEX[state[i]]); mat.emissive.setHex(HEX[state[i]]);
+    netCells[i].style.background = CSS[state[i]];
+  }
+  const ft = features(state), red = reduceMoves(history), solved = isSolved(state);
+  $('status').textContent = solved ? 'SOLVED' : 'SCRAMBLED';
+  $('status').className = solved ? 'solved' : 'scrambled';
+  const rows = [
+    ['path length', history.length], ['reduced length', red.length],
+    ['misplaced stickers', `${ft.misplaced} / 48`],
+    ['corners solved / placed', `${ft.corners_solved} / ${ft.corners_placed}  of 8`],
+    ['edges solved / placed', `${ft.edges_solved} / ${ft.edges_placed}  of 12`],
+    ['face_mix', `${ft.face_mix_bits.toFixed(2)} bits`],
+  ];
+  $('metrics').innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+  $('pathRaw').textContent = fmt(history); $('lenRaw').textContent = history.length;
+  $('pathRed').textContent = fmt(red); $('lenRed').textContent = red.length;
+  $('pathInv').textContent = fmt(invert(red)); $('lenInv').textContent = red.length;
+  $('pathRaw').scrollTop = 1e6;
+  refreshButtons();
+}
+
+function refreshButtons() {
+  const b = busy();
+  $('undoBtn').disabled = b || !history.length;
+  $('solveBtn').disabled = b || isSolved(state);
+  $('expBtn').disabled = b;
+  $('pending').textContent = queue.length ? `queue ${queue.length}` : (halfPending ? 'half-turn: press a face' : '');
+}
+
+function scramble(n) {
+  let lf = history.length ? Math.floor(history[history.length - 1] / 3) : -1;
+  const ms = [];
+  for (let i = 0; i < n; i++) {
+    let f = Math.floor(Math.random() * 5); if (lf >= 0) { if (f >= lf) f++; } else f = Math.floor(Math.random() * 6);
+    ms.push(3 * f + Math.floor(Math.random() * 3)); lf = f;
+  }
+  return ms;
+}
+
+$('runSeq').onclick = () => {
+  try { const ms = parseSeq($('seqIn').value); ms.forEach(m => enqueue(m)); msg(`queued ${ms.length} moves`, 'ok'); }
+  catch (e) { msg(e.message, 'bad'); }
+};
+$('seqIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('runSeq').click(); e.stopPropagation(); });
+$('scrN').addEventListener('keydown', e => e.stopPropagation());
+$('scrBtn').onclick = () => {
+  const n = Math.max(1, Math.min(200, parseInt($('scrN').value) || 20));
+  const ms = scramble(n);
+  if ($('scrAnim').checked && !busy()) ms.forEach(m => enqueue(m));
+  else if (!busy()) applyInstant(ms);
+  msg(`scramble: ${fmt(ms)}`);
+};
+$('undoBtn').onclick = () => { if (!busy() && history.length) enqueue(INV[history[history.length - 1]], false); };
+$('solveBtn').onclick = () => { if (!busy()) invert(reduceMoves(history)).forEach(m => enqueue(m)); };
+$('resetBtn').onclick = () => {
+  queue.length = 0;
+  if (anim) { for (const o of anim.members) { scene.attach(o.obj); o.obj.position.copy(o.homePos); o.obj.quaternion.copy(o.homeQuat); } scene.remove(anim.pivot); anim = null; }
+  state = SOLVED.slice(); history = []; paint(); msg('reset');
+};
+$('speed').oninput = e => { speedMs = +e.target.value; $('speedVal').textContent = speedMs ? `${speedMs}ms` : 'instant'; };
+
+// ------------------------------------------------------------------ trajectory CSV (same columns as CubeTracker.trajectory)
+function trajectoryCSV(hist) {
+  const cols = ['step', 'move', 'reduced_len', 'misplaced', 'corners_solved', 'edges_solved', 'corners_placed', 'edges_placed', 'face_mix_bits', 'facelets'];
+  const lines = [cols.join(',')];
+  let s = SOLVED.slice();
+  for (let k = 0; k <= hist.length; k++) {
+    if (k) s = applyPerm(s, hist[k - 1]);
+    const f = features(s);
+    lines.push([k, k ? NAMES[hist[k - 1]] : '', reduceMoves(hist.slice(0, k)).length, f.misplaced, f.corners_solved,
+                f.edges_solved, f.corners_placed, f.edges_placed, f.face_mix_bits.toFixed(6), faceletString(s)].join(','));
+  }
+  return lines.join('\r\n') + '\r\n';
+}
+
+function verifyCSV(text) {
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  const head = lines[0].split(','), iMove = head.indexOf('move'), iFace = head.indexOf('facelets');
+  if (iMove < 0 || iFace < 0) return { ok: false, text: "CSV needs 'move' and 'facelets' columns" };
+  let s = SOLVED.slice(); const hist = [];
+  for (let r = 1; r < lines.length; r++) {
+    const cells = lines[r].split(','), mv = (cells[iMove] || '').trim();
+    if (mv) { if (!(mv in NAME2IDX)) return { ok: false, text: `row ${r}: bad move "${mv}"` }; s = applyPerm(s, NAME2IDX[mv]); hist.push(NAME2IDX[mv]); }
+    if (faceletString(s) !== (cells[iFace] || '').trim()) return { ok: false, text: `mismatch at row ${r} (move "${mv}")` };
+  }
+  return { ok: true, text: `parity OK: ${lines.length - 1} rows checked`, state: s, hist };
+}
+
+$('expBtn').onclick = () => {
+  const blob = new Blob([trajectoryCSV(history)], { type: 'text/csv' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `cube3d_trajectory_${history.length}moves.csv`; a.click(); URL.revokeObjectURL(a.href);
+  msg(`exported ${history.length + 1} rows`, 'ok');
+};
+$('csvIn').onchange = e => {
+  const file = e.target.files[0]; if (!file) return;
+  file.text().then(t => {
+    const r = verifyCSV(t);
+    if (r.ok && !busy()) { state = r.state; history = r.hist; paint(); }
+    msg(`${file.name}: ${r.text}`, r.ok ? 'ok' : 'bad');
+    e.target.value = '';
+  });
+};
+
+// ------------------------------------------------------------------ keyboard
+let halfPending = false;
+window.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key;
+  if (k === '2') { halfPending = true; refreshButtons(); return; }
+  if (k === 'Escape') { halfPending = false; refreshButtons(); return; }
+  if (k === 'Backspace') { e.preventDefault(); $('undoBtn').click(); return; }
+  const f = FACES.indexOf(k.toUpperCase());
+  if (f < 0 || k.length !== 1) return;
+  const amt = halfPending ? 2 : (e.shiftKey ? 3 : 1);
+  halfPending = false;
+  enqueue(3 * f + amt - 1);
+});
+
+// ------------------------------------------------------------------ render loop
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h, false); renderer.domElement.style.width = w + 'px'; renderer.domElement.style.height = h + 'px';
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(view);
+resize();
+
+function frame(now) {
+  if (anim) {
+    const u = anim.dur > 0 ? Math.min(1, (now - anim.t0) / anim.dur) : 1;
+    setAnimProgress(u);
+    if (u >= 1) finishAnim();
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  if (!TEST) requestAnimationFrame(frame);
+}
+paint();
+if (TEST) {
+  // test hooks: no RAF loop; the harness drives frames explicitly
+  window.__cube = {
+    T, state: () => state.slice(), history: () => history.slice(), faceletString: () => faceletString(state),
+    applyInstant, reduceMoves, features, trajectoryCSV, verifyCSV, parseSeq,
+    render: () => { controls.update(); renderer.render(scene, camera); },
+    startAnim: (m) => { queue.push({ m, record: true }); startNext(); },
+    setAnimProgress: u => setAnimProgress(u), finishAnim: () => finishAnim(),
+    setCamera: (x, y, z) => { camera.position.set(x, y, z); camera.lookAt(0, 0, 0); controls.update(); },
+    reset: () => $('resetBtn').click(),
+  };
+  frame(performance.now());
+} else requestAnimationFrame(frame);
+</script>
+</body>
+</html>
