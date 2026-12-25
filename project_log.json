@@ -9,12 +9,13 @@
     {"state": "done", "item": "Scramble-length model P(k|s)", "note": "Reads the scramble length well up to about 6 moves; from about 14 moves the information is gone."},
     {"state": "done", "item": "Entropy along random state paths", "note": "50 scrambles of 25 moves. Exact up to 11 moves, a proven range beyond."},
     {"state": "done", "item": "Wider network for the solver", "note": "98 of 100 solved with the small search, against 87 for the old network."},
-    {"state": "active", "item": "Harder benchmark", "note": "100 scrambles of 30 to 40 moves, old network against new."},
+    {"state": "done", "item": "Harder benchmark", "note": "Wide network 95 of 100, old network 74."},
+    {"state": "active", "item": "Exact entropy for deep states", "note": "Optimal solver built. Running it on all 50 paths turns every range into one number."},
     {"state": "next", "item": "2x2x2 as a full check", "note": "Small enough to enumerate completely, so every score can be compared with the truth."},
-    {"state": "next", "item": "Photo input on real photos", "note": "Tested so far only on synthetic images."},
-    {"state": "next", "item": "Better low end for deep states", "note": "It stops at 11 moves, so deep scores span about 42 to 65 bits."}
+    {"state": "next", "item": "Photo input on real photos", "note": "Tested so far only on synthetic images."}
   ],
   "log": [
+    {"date": "2026-12-24", "text": "Optimal solver built: exact distance, and so exact entropy, for any cube. On a harder test the wide network solves 95 of 100, the old one 74."},
     {"date": "2026-12-24", "text": "Overnight run: the wide network solves 98 of 100 with the small search (87 before). Scramble-length model and 50 scored paths finished."},
     {"date": "2026-12-23", "text": "Cube lab: arrows showing how to hold the cube, a small ghost cube that demonstrates each move, and a double-click launcher."},
     {"date": "2026-12-23", "text": "Cube lab: 3D cube and ring map moving together, photo input, trained solver on a local server. 41 of 100 benchmark solutions proven shortest."},

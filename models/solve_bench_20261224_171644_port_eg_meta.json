@@ -1,0 +1,23 @@
+{
+  "created": "2026-12-24T17:16:44",
+  "model": "models/ctg_model.pt",
+  "model_iters": 400000,
+  "mode": "BWAS",
+  "lam": [
+    0.6,
+    0.8
+  ],
+  "portfolio": true,
+  "N": 10000,
+  "max_nodes": [
+    20000000,
+    20000000
+  ],
+  "endgame_K": 5,
+  "time_limit": 300.0,
+  "bench": 100,
+  "kmin": 1,
+  "kmax": 25,
+  "seed": 1,
+  "states": "SYNTH random walks from solved (cube_core.random_walk_states, prune=face)"
+}

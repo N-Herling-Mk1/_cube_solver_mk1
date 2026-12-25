@@ -20,7 +20,9 @@ Same 100 scrambles throughout (seed 1, 1–25 random moves), RTX 4070 SUPER, 400
 | Learned, best of $\lambda=0.6,\ 0.8$ | 100/100 | 11.64 | 24.8 s |
 | Kociemba two-phase, 25 s limit | 100/100 | 11.64 | 25 s |
 
-**Wide network, small search** ($N=10^3$, 3M-node cap, same scrambles): 98/100 solved at 1.6 s each on a laptop RTX 4080. The older network above solves 87/100 at that setting. The wide network has not been run with the large search yet.
+**Wide network** (laptop RTX 4080, same scrambles): 100/100 solved, mean 11.57 moves, 17.1 s per state with both weights and the exact endgame. On 100 harder scrambles (30–40 moves) with a small search ($N=10^3$, 3M nodes) it solves 95; the older network solves 74.
+
+**Exact distance and entropy:** `optimal.py` finds the proven shortest solution of any cube on the CPU, using a 2.2 GB table it builds once.
 
 - Solutions are valid but **not guaranteed optimal**. 41 of the 100 are at most 10 moves away, where the exact distance can be computed; all 41 were solved in the fewest possible moves.
 - This compares equal wall-clock time, not equal compute (GPU against CPU).
@@ -47,6 +49,7 @@ start .\cube3d.html                      # cube lab: 3D cube, ring map, photo in
 & $py train_overnight.py --hours 10      # all open training runs, unattended
 & $py cube_repl.py                       # terminal cube; try: s 12, score, solve
 & $py state_entropy.py --moves "R U F2 D' L B2 U R'"      # entropy at every step of a path
+& $py optimal.py --moves "R U F2 D' L B2 U R' D2 F L2"   # proven shortest solution and exact entropy
 & $py solve.py --moves "R U F2 D' L B2 U R'" --exact-table results\score_table_face_k5.npz --endgame
 .\run_pipeline.ps1 -Only 3               # one pipeline stage (1-9, listed in the script)
 ```
@@ -58,6 +61,8 @@ start .\cube3d.html                      # cube lab: 3D cube, ring map, photo in
 | `cube_core.py` | engine: moves derived from geometry, tracker, legality, features |
 | `app.py`, `start_lab.bat` | local server: the pages plus the trained solver; the .bat starts it with a double-click |
 | `train_overnight.py` | runs the open training steps in order; resumes where it stopped |
+| `optimal.py` | proven shortest distance, exact entropy, number of shortest solutions |
+| `exact_paths.py` | runs it on the scored paths and on the hard benchmark; resumes where it stopped |
 | `run_benchmarks.py` | the next four benchmarks in order; resumes where it stopped |
 | `cube_repl.py`, `cube3d.html` | terminal cube; cube lab (`make_viewer.py` builds it from `cube3d_template.html`) |
 | `score_exact.py`, `entropy_walk.py` | exact score table, entropy curve |
@@ -72,6 +77,6 @@ start .\cube3d.html                      # cube lab: 3D cube, ring map, photo in
 | `models/` | trained $J$ (`ctg_wide_model.pt`, the best; `ctg_model.pt`, the older one), training logs, benchmark results |
 | `results/` | exact score table ($d\le5$); entropy curve (quick settings only) |
 
-Not tracked, rebuilt when needed: `data/`, `twophase/` (about 10 min on the first `compare_twophase.py` run), and all other `.pt` files.
+Not tracked, rebuilt when needed: `data/` (including the 2.2 GB table of `optimal.py`), `twophase/` (about 10 min on the first `compare_twophase.py` run), and all other `.pt` files.
 
 Credits: [`CREDITS.md`](CREDITS.md).

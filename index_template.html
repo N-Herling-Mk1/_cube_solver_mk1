@@ -261,7 +261,7 @@ function figure(title, sub, legend) {
 }
 const waiting = (t, s) => figure(t, s);
 if (D.paths) {
-  const P = D.paths.rows, f = figure('Entropy along a random scramble', `Mean of ${D.paths.n} synthetic scrambles, in bits. The band is the proven range.`);
+  const P = D.paths.rows, f = figure('Entropy along a random scramble', `Mean of ${D.paths.n} synthetic scrambles, in bits. ${P.every(r => r[2] - r[1] < .005) ? "Every value is exact." : "The band is the proven range."}`);
   const kx = P[P.length - 1][0];
   chart(f, { label: 'Mean entropy score by scramble step', x: [0, kx], y: [0, 70], yt: [0, 20, 40, 60], xt: [0, 5, 10, 15, 20, 25].filter(k => k <= kx).map(k => [k, k]), xl: 'moves in the scramble', ref: [D.Smax, 'every state: 65.23'],
     series: [{ color: MARK, lo: P.map(r => [r[0], r[1]]), hi: P.map(r => [r[0], r[2]]) }], fmt: (s, i) => `after ${P[i][0]} moves\n${rng(P[i][1], P[i][2])} bits` });
@@ -272,6 +272,12 @@ if (D.depth) {
   chart(f, { label: 'Depth posterior entropy by scramble length', x: [P[0][0], kx], y: [0, ym], yt: [...Array(ym + 1).keys()], xt: [1, 5, 10, 15, 20, 25].filter(k => k <= kx).map(k => [k, k]), xl: 'true scramble length k',
     series: [{ color: MARK, hi: P.map(r => [r[0], r[2]]) }], fmt: (s, i) => `k = ${P[i][0]}\nH(K|s) = ${P[i][2].toFixed(2)} bits\nmean guess ${P[i][1].toFixed(1)}` });
 } else waiting('How much a state hides its scramble length', 'Full depth model not trained yet. Pipeline stage 5 fills this in.');
+if (D.routes) {
+  const P = D.routes, kx = P[P.length - 1][0];
+  const f = figure('How often there is only one shortest solution', 'Percent of states with a single shortest route, by distance from solved.');
+  chart(f, { label: 'Share of states with a single shortest solution, by distance', x: [0, kx], y: [0, 100], yt: [0, 25, 50, 75, 100], xt: [0, 5, 10, 15, 20].filter(k => k <= kx).map(k => [k, k]), xl: 'moves from solved',
+    series: [{ color: MARK, hi: P.map(r => [r[0], r[1]]) }], fmt: (s, i) => `${P[i][0]} moves away\n${P[i][1].toFixed(0)}% have one route\n${P[i][2]} states` });
+}
 if (D.curves.length) {
   const C = D.curves, xm = Math.max(...C.map(c => c.pts[c.pts.length - 1][0])), col = [MARK, AMB];
   const f = figure('What the solver network thinks a deep scramble costs', 'Mean predicted moves for 30-move scrambles. Both networks level off near 13, yet the wide one solves 98 of 100 cubes with the small search and the old one 87.', C.length > 1 ? C.map((c, i) => [col[i], c.name]) : null);

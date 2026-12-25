@@ -28,9 +28,9 @@ Key numbers and tables are in `A_cube_spec.md` §9.6.
 
 ## 3. Next work, in order
 
-1. [ ] **Benchmarks:** `C:\venvs\cube\Scripts\python.exe run_benchmarks.py`. Hard scrambles (J4 against J5), then S5 and S6 in the genealogy.
+1. [ ] **Exact entropy on all paths** (E4, E5): `C:\venvs\cube\Scripts\python.exe exact_paths.py`, then `make_site.py`.
 2. [ ] **Full entropy curve:** `.\run_pipeline.ps1 -Only 4`, to compare $H(S_k)$ with $\log_2 V(k)$ (spec §10).
-3. [ ] **Better lower bound on $d$ beyond 10.** The bracket's low end stops at 11, so deep states span about 42–65 bits. Training cannot fix this; pattern databases can prove larger values.
+3. [ ] **Exact score in the cube lab:** a button that runs `optimal.py` on the current cube.
 4. [ ] **What made J5 better?** Width, batch size and BatchNorm changed together. Only worth a night each if we want to publish the comparison.
    Don't set the $\lambda=0.8$ node cap to 8M: it gives back 13 of the 27 moves the portfolio saves (spec §9.4).
 5. [ ] **2×2×2 as a full check.** Its state space is small enough to enumerate, so $d$, $S$ and $P(k\mid s)$ are all exact and every learned score can be compared with the truth. The sessions saved in `cube_2_by_2/states` can't be reused: all moves are `null` and every snapshot in a session is identical.

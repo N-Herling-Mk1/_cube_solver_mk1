@@ -10,6 +10,8 @@ computed from the sticker geometry in `cube_core.py`.
 
 **Training method and wide network layout:** DeepCubeA (Agostinelli, McAleer, Shmakov and Baldi, 2019).
 
+**Optimal solver** (`optimal.py`): iterative deepening with pattern tables after Korf (1997), and the sub-goal table and three-axis bound after Reid (1997) and Kociemba. The code is our own.
+
 **Reference solver:** Kociemba's two-phase algorithm, via the `RubikTwoPhase` package.
 
 **3D rendering:** three.js. **Formulas:** KaTeX. **Fonts:** Orbitron and Share Tech Mono, from Google Fonts.

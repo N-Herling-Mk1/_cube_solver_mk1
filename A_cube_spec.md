@@ -330,3 +330,15 @@ $S=0$ only for the solved cube, and $S(20)=\log_2|G|\approx65.23$. The fraction 
 **Two different scores.** $S(s)$ asks how rare it is to be this close to solved. $H(K\mid s)$ (§4.3b) asks how uncertain the scramble length is. Report them separately.
 
 **Browser version** (`index.html`): the same bracket with a $d\le4$ table and a 3-move expansion, so exact to $d\le7$. Checked against Python on 60 random states.
+
+### 10.1 Exact distance for any state (`optimal.py`)
+
+Iterative deepening over HTM moves with the phase-1 sub-goal of the two-phase algorithm as lower bound: twist $\times$ flip $\times$ slice $=2187\cdot2048\cdot495\approx2.2\times10^9$ patterns, exact distance stored in one byte each (maximum 12). The bound is the maximum over the three axes, plus one if all three are equal and nonzero, because the last move of a solution stays inside at least two of the three sub-groups. If no solution of length $n$ exists for all $n<d$, then $d$ is proven.
+
+Checks (`optimal.py --check`): 142 distances $\le10$ against the meet-in-the-middle method; 200 path counts against $N_{d}(s)$ of the exact table; path counts of deeper states against the sum over neighbours one step closer; $d(s)=d(s^{-1})$ on 6 deep scrambles.
+
+### 10.2 Path entropy
+
+$$S_{\text{path}}(s)=\log_2\#\{\text{shortest solutions of } s\}$$
+
+Turning two opposite faces in either order counts as one solution (`n_routes`). Counting both orders (`n_paths`, the number of different state sequences) mostly measures how many such pairs a solution contains: in a trial of 3 paths nearly every count was a power of two. With `n_routes`, every trial state up to $d=15$ had exactly one shortest solution, so $S_{\text{path}}$ is expected to be 0 for most of a scramble and to rise only near $d\approx16$. $S$ and $S_{\text{path}}$ therefore answer different questions: how far, and whether the way back is unique.

@@ -1,4 +1,5 @@
 numpy
 RubikTwoPhase
 flask
+numba
 # torch: installed by install_torch.ps1 (CUDA build) or setup.ps1 -Cpu

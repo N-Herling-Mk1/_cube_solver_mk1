@@ -12,7 +12,8 @@ Inlined, so the page needs no server:
   solver results    models/solve_bench_*_meta.json + .csv, and *_twophase_t*.csv
   training curves   models/*_log.csv with a J_mean_walk30 column
   depth model       models/depth_model_eval.csv   (if present)
-  state paths       newest results/paths/*_SYNTH*_summary.csv   (if present)
+  state paths       newest results/paths/*_exact_summary.csv, else *_SYNTH*_summary.csv   (if present)
+  routes            newest results/paths/*_exact_by_distance.csv   (if present)
   genealogy         ml_genealogy.json  (edit by hand; checked for broken parents and missing evidence files)
 Run it after every experiment (pipeline stage 9) and commit the outputs.
 """
@@ -120,13 +121,16 @@ def main():
     dp = HERE / "models" / "depth_model_eval.csv"
     if dp.exists():
         data["depth"] = [[int(r["k"]), float(r["mean_k_hat"]), float(r["mean_H_post_bits"])] for r in rows(dp)]
-    ps = sorted((HERE / "results" / "paths").glob("*_SYNTH*_summary.csv"))
+    pd = HERE / "results" / "paths"
+    ps = sorted(pd.glob("*_exact_summary.csv")) or sorted(pd.glob("*_SYNTH*_summary.csv"))      # exact results win
+    bd = sorted(pd.glob("*_exact_by_distance.csv"))
+    data["routes"] = [[int(r["d"]), 100 * float(r["frac_single"]), int(r["n"])] for r in rows(bd[-1])] if bd else None
     if ps:
         R = rows(ps[-1])
         data["paths"] = {"n": int(R[0]["n"]), "file": ps[-1].name,
                          "rows": [[int(r["k"]), float(r["mean_S_lo_bits"]), float(r["mean_S_hi_bits"])] for r in R]}
     print(f"      {len(data['bench'])} solver runs, {len(data['curves'])} training curves, "
-          f"depth model: {'yes' if data['depth'] else 'not yet'}, state paths: {'yes' if data['paths'] else 'not yet'}")
+          f"depth model: {'yes' if data['depth'] else 'not yet'}, state paths: {'yes' if data['paths'] else 'not yet'}, routes: {'yes' if data['routes'] else 'not yet'}")
     print("[2/3] filling the template ...")
     html = (HERE / "index_template.html").read_text(encoding="utf-8")
     for mark, val in (("__CUBE_TABLES__", cc.tables_json()), ("__SITE_DATA__", json.dumps(data, ensure_ascii=False))):
