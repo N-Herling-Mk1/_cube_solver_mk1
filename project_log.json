@@ -3,18 +3,20 @@
   "board": [
     {"state": "done", "item": "Cube engine and 3D viewer", "note": "Moves derived from geometry. Python and JavaScript checked against each other."},
     {"state": "done", "item": "Exact table, distance 0 to 5", "note": "All 621,649 states. Gives exact distance for any state up to 10 moves out."},
-    {"state": "done", "item": "Entropy score for a state", "note": "S(d) in bits, with proven lower and upper bounds."},
+    {"state": "done", "item": "Entropy score for a state", "note": "S(d) in bits, exact for any cube."},
     {"state": "done", "item": "Learned solver", "note": "100 of 100 test scrambles solved. Used to tighten the bounds beyond 10 moves."},
     {"state": "done", "item": "Cube lab", "note": "3D cube, ring map, live score, photo input and solver on one page."},
     {"state": "done", "item": "Scramble-length model P(k|s)", "note": "Reads the scramble length well up to about 6 moves; from about 14 moves the information is gone."},
-    {"state": "done", "item": "Entropy along random state paths", "note": "50 scrambles of 25 moves. Exact up to 11 moves, a proven range beyond."},
+    {"state": "done", "item": "Entropy along random state paths", "note": "50 scrambles of 25 moves, now exact at every step."},
     {"state": "done", "item": "Wider network for the solver", "note": "98 of 100 solved with the small search, against 87 for the old network."},
     {"state": "done", "item": "Harder benchmark", "note": "Wide network 95 of 100, old network 74."},
-    {"state": "active", "item": "Exact entropy for deep states", "note": "Optimal solver built. Running it on all 50 paths turns every range into one number."},
-    {"state": "next", "item": "2x2x2 as a full check", "note": "Small enough to enumerate completely, so every score can be compared with the truth."},
-    {"state": "next", "item": "Photo input on real photos", "note": "Tested so far only on synthetic images."}
+    {"state": "done", "item": "Exact entropy for deep states", "note": "All 1,300 states on 50 paths are exact. After 25 moves: 64.55 bits. A random cube: 64.57."},
+    {"state": "active", "item": "2x2x2 as a full check", "note": "Small enough to enumerate completely, so every score can be compared with the truth."},
+    {"state": "next", "item": "Photo input on real photos", "note": "Tested so far only on synthetic images."},
+    {"state": "next", "item": "Shorter solutions from the network", "note": "On hard cubes it wastes 1.42 moves on average with the small search."}
   ],
   "log": [
+    {"date": "2026-12-25", "text": "Exact entropy on all 50 paths. Cube lab: Exact score button."},
     {"date": "2026-12-24", "text": "Optimal solver built: exact distance, and so exact entropy, for any cube. On a harder test the wide network solves 95 of 100, the old one 74."},
     {"date": "2026-12-24", "text": "Overnight run: the wide network solves 98 of 100 with the small search (87 before). Scramble-length model and 50 scored paths finished."},
     {"date": "2026-12-23", "text": "Cube lab: arrows showing how to hold the cube, a small ghost cube that demonstrates each move, and a double-click launcher."},

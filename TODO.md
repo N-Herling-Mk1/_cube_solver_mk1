@@ -1,17 +1,17 @@
 # TODO
 
-State on 2026-12-24. Replaces `TODO_transfer.md`.
+State on 2026-12-25. Replaces `TODO_transfer.md`.
 
 ## 1. Where things stand
 
 | Piece | State |
 |---|---|
 | Engine, REPL, 3D viewer, tests | done. 18/18 tests. Move tables derived from geometry; Python/JS parity verified |
-| Entropy score $S(s)$ (`state_entropy.py`), front page | done 2026-12-23. Exact to $d=10$, proven range beyond (spec §10) |
+| Entropy score $S(s)$ (`state_entropy.py`), front page | done 2026-12-23. Exact for any cube with `optimal.py` (spec §10.1) |
 | Exact score table $N_k(s)$, $k\le5$ | done. `results\score_table_face_k5.npz`, 621,649 states; distance counts match the published HTM values |
 | Entropy curve | quick settings only (`-Quick`) |
 | Depth model $P(k\mid s)$ | done 2026-12-24 (D2). $I(K;S)\ge1.78$ of 4.64 bits; KL to exact 0.0001 bits for $k\le5$ |
-| State paths | done 2026-12-24 (E3). 50 paths, exact to $k=11$ |
+| State paths | done 2026-12-25 (E4). 50 paths, all 1,300 states exact |
 | Cost-to-go $J(s)$ | **J5, wide** (`models\ctg_wide_model.pt`, 162k iterations): 98/100 with the small search. J4 (`ctg_model.pt`): 87/100 |
 | Solver (BWAS) | portfolio `--lam 0.6,0.8`, N=10k, 20M-node cap: **100/100** on the seed-1 benchmark, mean 11.64 moves, 24.8 s per state |
 | External reference | `compare_twophase.py` (Kociemba two-phase). **At about equal wall-clock (25 s): mean 11.64 vs 11.64, a tie.** Our excess sits at reduced length 16–20 |
@@ -28,9 +28,9 @@ Key numbers and tables are in `A_cube_spec.md` §9.6.
 
 ## 3. Next work, in order
 
-1. [ ] **Exact entropy on all paths** (E4, E5): `C:\venvs\cube\Scripts\python.exe exact_paths.py`, then `make_site.py`.
+1. [x] **Exact entropy on all paths** (E4, E5): done 2026-12-25, spec §10.3.
 2. [ ] **Full entropy curve:** `.\run_pipeline.ps1 -Only 4`, to compare $H(S_k)$ with $\log_2 V(k)$ (spec §10).
-3. [ ] **Exact score in the cube lab:** a button that runs `optimal.py` on the current cube.
+3. [x] **Exact score in the cube lab:** done 2026-12-25.
 4. [ ] **What made J5 better?** Width, batch size and BatchNorm changed together. Only worth a night each if we want to publish the comparison.
    Don't set the $\lambda=0.8$ node cap to 8M: it gives back 13 of the 27 moves the portfolio saves (spec §9.4).
 5. [ ] **2×2×2 as a full check.** Its state space is small enough to enumerate, so $d$, $S$ and $P(k\mid s)$ are all exact and every learned score can be compared with the truth. The sessions saved in `cube_2_by_2/states` can't be reused: all moves are `null` and every snapshot in a session is identical.

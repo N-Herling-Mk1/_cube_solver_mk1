@@ -125,6 +125,8 @@
 
     <h2>HOW SOLVED</h2>
     <div class="score"><div><span>Entropy, bits</span><output id="oS"></output></div><div><span>Solved</span><output id="oP"></output></div><div><span>Moves away</span><output id="oD"></output></div></div>
+    <div class="row" id="exactRow" style="margin-top:8px" hidden><button id="exactBtn">EXACT SCORE</button><button id="exactStop" hidden>CANCEL</button></div>
+    <p class="note" id="exactMsg" aria-live="polite"></p>
 
     <h2>SOLVER</h2>
     <div class="row"><button id="photoBtn">READ MY CUBE</button><button id="findBtn" class="primary">FIND SOLUTION</button></div>
@@ -365,7 +367,7 @@ const ringSpin = [0, 1, 2, 3, 4, 5].map(f => Math.sign(netTurn(3 * f, RPOS[9 * f
 // home transform and the stickers are recoloured from the permuted state.
 const queue = [];
 let anim = null;
-let speedMs = 180, finding = false, halfPending = false;
+let pageReady = false, speedMs = 180, finding = false, halfPending = false;
 
 function enqueue(m, record = true) { queue.push({ m, record }); if (!anim) startNext(); refreshButtons(); }
 
@@ -492,7 +494,7 @@ function paint() {
   $('pathRed').textContent = fmt(red); $('lenRed').textContent = red.length;
   $('pathInv').textContent = fmt(invert(red)); $('lenInv').textContent = red.length;
   $('pathRaw').scrollTop = 1e6;
-  ringPaint(); showScore();
+  ringPaint(); showScore(); if (pageReady) showExact();
   if (solAll) { const i = solKeys.indexOf(keyOf(state)); if (i < 0) showSolution(null); else { solution = solAll.slice(i); solChips(i); } }
   refreshButtons();
 }
@@ -501,6 +503,7 @@ function refreshButtons() {
   const b = busy();
   $('undoBtn').disabled = b || !history.length;
   $('solveBtn').disabled = b || isSolved(state) || origin !== 'solved';
+  if (pageReady) showExact();
   $('photoBtn').disabled = b; $('findBtn').disabled = b || finding || isSolved(state);
   $('playBtn').disabled = $('stepBtn').disabled = b || !solution || !solution.length;
   $('backBtn').disabled = b || !solAll || solution.length === solAll.length;
@@ -568,7 +571,7 @@ $('findBtn').onclick = async () => {
   if (busy()) return;
   const ex = exactSolve(state);
   if (ex) return acceptSolution(ex, `${ex.length} move${ex.length === 1 ? '' : 's'}. Proven shortest.`);
-  if (!server) await findServer();
+  if (!server) { await findServer(); showExact(); }
   if (!server) return solMsg('More than 7 moves away, so this needs the trained solver. Double-click start_lab.bat in the project folder; it opens a page that can solve this. Load your cube again there.', 'bad');
   const key = keyOf(state), t0 = performance.now(); finding = true; refreshButtons();
   const tick = setInterval(() => solMsg(`Searching ... ${((performance.now() - t0) / 1000).toFixed(0)} s (gives up after about ${server.max_secs} s)`), 250);
@@ -582,6 +585,39 @@ $('findBtn').onclick = async () => {
   } catch (e) { clearInterval(tick); finding = false; server = null; solMsg('Lost contact with the local solver. Is app.py still running?', 'bad'); }
   refreshButtons();
 };
+// exact score: the server proves the shortest distance on the CPU; this page polls it
+let exactFor = null, exactText = new Map();
+const exactSay = (t, c = '') => { $('exactMsg').textContent = t; $('exactMsg').className = 'note ' + c; };
+function showExact() {                    // called on every repaint
+  const k = keyOf(state), local = exactSolve(state);
+  $('exactRow').hidden = !(server && server.exact) || (!exactFor && (!!local || exactText.has(k)));
+  $('exactBtn').disabled = !!exactFor || queue.length > 0 || !!anim; $('exactStop').hidden = !exactFor;
+  if (!exactFor) exactSay(exactText.get(k) || '', 'ok');
+}
+$('exactBtn').onclick = async () => {
+  if (exactFor || busy()) return;
+  const s0 = state.slice(), k = keyOf(s0), known = solution && solution.length ? fmt(solution) : origin === 'solved' ? fmt(invert(reduceMoves(history))) : '';
+  exactFor = k; showExact(); exactSay('Starting ...');
+  try {
+    const r = await fetch('api/exact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ facelets: faceletString(s0), moves: known }) });
+    if (!r.ok) throw new Error((await r.json()).error || 'The server refused.');
+    let j;
+    do { await new Promise(f => setTimeout(f, 400)); j = await (await fetch('api/exact', { cache: 'no-store' })).json();
+      if (j.state === 'running') exactSay(`${j.step} ... ${j.elapsed.toFixed(0)} s. Deep cubes usually take under 2 minutes; a rare one takes much longer.`);
+    } while (j.state === 'running');
+    exactFor = null;
+    if (j.state === 'cancelled') { showExact(); exactSay('Cancelled.'); return; }
+    if (j.state !== 'done') throw new Error(j.error || 'The proof stopped.');
+    const q = j.result, ms = parseSeq(q.moves); let t = s0;
+    for (const m of ms) t = applyPerm(t, m);
+    if (!isSolved(t) || ms.length !== q.d) throw new Error('The answer did not check out, so it was rejected.');
+    t = s0; ms.forEach((m, i) => { proven.set(keyOf(t), q.d - i); t = applyPerm(t, m); });
+    exactText.set(k, `Proven: ${q.d} moves, ${q.S_bits.toFixed(2)} bits, ${q.percent.toFixed(1)}% solved. ` + (q.routes ? (q.routes === 1 ? 'Only one shortest solution.' : `${q.routes} different shortest solutions.`) : 'Too deep to count its shortest solutions.'));
+    if (keyOf(state) === k) { if (!solution || solution.length > ms.length) acceptSolution(ms, `${q.d} moves. Proven shortest.`); else solMsg(`${solution.length} moves. Proven shortest.`, 'ok'); }
+    showScore(); showExact();
+  } catch (e) { exactFor = null; showExact(); exactSay(e.message || 'Lost contact with the local solver.', 'bad'); }
+};
+$('exactStop').onclick = () => fetch('api/exact/cancel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
 $('playBtn').onclick = () => { if (busy() || !solution) return; const ms = solution; ms.forEach(m => enqueue(m)); };
 $('stepBtn').onclick = () => { if (!busy() && solution && solution.length) enqueue(solution[0]); };
 $('backBtn').onclick = () => { if (!busy() && solAll && solution.length < solAll.length) enqueue(INV[solAll[solAll.length - solution.length - 1]], false); };
@@ -852,7 +888,7 @@ function frame(now) {
   renderer.render(scene, camera); overlay(now);
   if (!TEST) requestAnimationFrame(frame);
 }
-paint(); idleMsg(); findServer().then(() => { if (!solution) idleMsg(); });
+paint(); idleMsg(); pageReady = true; findServer().then(() => { if (!solution) idleMsg(); showExact(); });
 if (TEST) {
   // test hooks: no RAF loop; the harness drives frames explicitly
   window.__cube = {

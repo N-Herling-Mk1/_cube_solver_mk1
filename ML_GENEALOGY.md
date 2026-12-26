@@ -62,6 +62,15 @@ Estimate how many moves a state is from solved, well enough to guide a search.
 - **Learned:** The gain holds on hard cubes. J5 gets lost less often, but its solutions with the small search are not shorter. This set has room to separate networks; the old one does not.
 - **Evidence:** [`models/solve_bench_20261224_170758_hard_J5.csv`](models/solve_bench_20261224_170758_hard_J5.csv)
 
+### J7: Graded against the truth
+
+*kept, 2026-12-25, from J6*
+
+- **Changed:** Nothing trained. True distance of the 100 hard cubes from the optimal solver.
+- **Measured:** The cubes are 16 to 19 moves away, 17.75 on average. J5 solved 95 and wasted 1.42 moves on average, 16 of them shortest possible. J4 solved 74 and wasted 1.20, 14 shortest possible.
+- **Learned:** Solving more cubes and solving them short are different skills. J5 is better at the first and no better at the second. J4 only has the easier cubes in its average, but on the 72 both solved J5 was also slightly longer.
+- **Evidence:** [`results/hard_exact.csv`](results/hard_exact.csv)
+
 ## S: Search
 
 Turn the network's estimates into short, checked solutions.
@@ -176,7 +185,7 @@ One number for how solved a state is.
 
 ### E3: Entropy along 50 random paths
 
-*kept, 2026-12-24, from E2*
+*superseded, 2026-12-24, from E2*
 
 - **Changed:** Scored every state along 50 synthetic 25-move scrambles, with J4 and a small search for the upper end.
 - **Measured:** Exact on every path up to 11 moves. Mean score 35.7 bits after 10 moves. After 25 moves the mean range is 41.6 to 65.1 bits.
@@ -185,14 +194,20 @@ One number for how solved a state is.
 
 ### E4: Exact entropy on every path
 
-*planned, from E3*
+*kept, 2026-12-25, from E3*
 
 - **Changed:** The 50 paths of E3 with the optimal solver, so every range becomes one number.
+- **Measured:** All 1,300 states exact, in 3.5 hours. Mean score 60.25 bits after 17 moves, 63.46 after 20, 64.55 after 25. A random cube averages 64.57.
+- **Learned:** A random scramble gains about 3.7 bits per move for 16 moves, then flattens. By 25 moves it scores like a random cube. The score keeps rising until about 20 moves, while the scramble length stops being readable at about 14.
 - **Test:** No state left with a range. The mean score after 25 moves should be close to that of a random cube, about 65 bits.
+- **Evidence:** [`results/paths/paths_20261224_013240_SYNTH_overnight_exact_summary.csv`](results/paths/paths_20261224_013240_SYNTH_overnight_exact_summary.csv)
 
 ### E5: Counting the ways home
 
-*planned, from E4*
+*kept, 2026-12-25, from E4*
 
 - **Changed:** S_path = log2 of the number of different shortest solutions. Turning two opposite faces in either order counts as one.
+- **Measured:** Up to 4 moves away, always one shortest solution. At 10 moves 91% of states still have only one, at 15 moves 85%, at 17 moves 62%. Counted up to 17 moves; most at any distance from these paths: 10 solutions.
+- **Learned:** The test from 3 paths was too strong: other solutions do appear, from 5 moves on. But one shortest way home is the rule, so this is not a second scale of how solved a cube is. It shows when the way back stops being unique.
 - **Test:** In 3 trial paths, every state up to 15 moves had a single shortest solution. If that holds on 50 paths, this score is 0 for most of the way and only wakes up near 16 moves.
+- **Evidence:** [`results/paths/paths_20261224_013240_SYNTH_overnight_exact_by_distance.csv`](results/paths/paths_20261224_013240_SYNTH_overnight_exact_by_distance.csv)

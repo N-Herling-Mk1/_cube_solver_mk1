@@ -3,7 +3,7 @@
 How solved is a Rubik's cube? This project follows the path of states a 3×3×3 cube moves through and scores each state in bits of entropy. Start with the front page: open `index.html`.
 
 1. **Interactive cube:** a 3D page (`cube3d.html`) and a terminal version (`cube_repl.py`).
-2. **State scoring:** the entropy score $S(s)=\log_2\#\{s' : d(s')\le d(s)\}$, exact up to 10 moves from solved and a proven range beyond; plus a learned posterior $P(k\mid s)$ over scramble length.
+2. **State scoring:** the entropy score $S(s)=\log_2\#\{s' : d(s')\le d(s)\}$, exact for any cube; plus a learned posterior $P(k\mid s)$ over scramble length.
 3. **Learned solver:** a cost-to-go network $J(s)$ trained by approximate value iteration (the DeepCubeA method), used by a batch weighted A\* search. Every solution is replayed and checked.
 
 Definitions, conventions and full results are in [`A_cube_spec.md`](A_cube_spec.md). What each model iteration taught us is in [`ML_GENEALOGY.md`](ML_GENEALOGY.md). Open work is in [`TODO.md`](TODO.md).
@@ -22,7 +22,7 @@ Same 100 scrambles throughout (seed 1, 1–25 random moves), RTX 4070 SUPER, 400
 
 **Wide network** (laptop RTX 4080, same scrambles): 100/100 solved, mean 11.57 moves, 17.1 s per state with both weights and the exact endgame. On 100 harder scrambles (30–40 moves) with a small search ($N=10^3$, 3M nodes) it solves 95; the older network solves 74.
 
-**Exact distance and entropy:** `optimal.py` finds the proven shortest solution of any cube on the CPU, using a 2.2 GB table it builds once.
+**Exact distance and entropy:** `optimal.py` finds the proven shortest solution of any cube on the CPU, using a 2.2 GB table it builds once. Along 50 random scrambles the entropy rises about 3.7 bits per move for 16 moves and reaches 64.55 bits at 25 moves; a random cube averages 64.57.
 
 - Solutions are valid but **not guaranteed optimal**. 41 of the 100 are at most 10 moves away, where the exact distance can be computed; all 41 were solved in the fewest possible moves.
 - This compares equal wall-clock time, not equal compute (GPU against CPU).

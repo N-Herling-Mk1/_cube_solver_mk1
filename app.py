@@ -7,12 +7,16 @@ app.py -- local server: the project pages plus the trained solver.
 
 GET  api/status   model, device, longest search time
 POST api/solve    {"facelets": 54 letters, URFDLB order}  -> verified solution, proven lower bound on the distance
+POST api/exact    {"facelets": ..., "moves": a known solution, optional}  -> starts the proof (optimal.py, all CPU cores)
+GET  api/exact    progress, then the exact distance, entropy and number of shortest solutions
+POST api/exact/cancel
 Only the pages and result files listed in PUBLIC are served, never the rest of the folder.
 --lan has no password: use it on your own network only.
 """
 import argparse
 import threading
 import time
+from importlib.util import find_spec
 from pathlib import Path
 
 from flask import Flask, abort, jsonify, request, send_from_directory
@@ -52,19 +56,107 @@ def page(name):
 
 @app.get("/api/status")
 def status():
-    return jsonify(model=S["model"], device=str(S["h"].dev), max_secs=int(sum(len(p[0]) * p[3] for p in S["plans"])))
+    return jsonify(exact=find_spec("numba") is not None, model=S["model"], device=str(S["h"].dev), max_secs=int(sum(len(p[0]) * p[3] for p in S["plans"])))
 
 
-@app.post("/api/solve")
-def api_solve():
+def read_cube():
+    """(state, request body, None) or (None, None, error response)."""
     body = request.get_json(silent=True)                    # JSON only: other sites cannot post here from a browser form
     try:
         s = cc.from_facelet_string(str((body or {})["facelets"]).upper())
     except (KeyError, TypeError, ValueError):
-        return jsonify(error="Send 54 letters from URFDLB."), 400
+        return None, None, (jsonify(error="Send 54 letters from URFDLB."), 400)
     ok, why = cc.is_legal(s)
     if not ok:
-        return jsonify(error=f"Not a real cube: {why}."), 400
+        return None, None, (jsonify(error=f"Not a real cube: {why}."), 400)
+    return s, body, None
+
+
+# ---------------------------------------------------------------- exact score: one background job at a time
+JOB = {"state": "idle"}
+JOB_LOCK = threading.Lock()
+
+
+def exact_job(s, known):
+    from optimal import Cancelled, Optimal
+    from state_entropy import S_BITS, percent_solved
+    t0 = time.time()
+    try:
+        if "op" not in S:
+            JOB["step"] = "Loading the 2.2 GB table (built once if missing)"
+            S["op"] = Optimal()
+        op = S["op"]
+        if JOB["cancel"]:
+            raise Cancelled
+        op._cancel = False
+        lo, hi = S["ex"].bounds(s)
+        if hi is None and known is None:                     # a short known solution saves the most expensive step
+            JOB["step"] = "Finding a first solution"
+            with LOCK:
+                for lams, N, caps, secs in S["plans"]:
+                    known, _ = sv.portfolio(s, S["h"], lams, N, caps, secs, -1, S["ex"].eg)
+                    if known is not None:
+                        break
+        top = min(20, len(known)) if known is not None else 20
+        JOB["step"] = f"Ruling out solutions with {lo} moves"
+        d, moves = op.solve(s, lo, top + (known is None), lambda n: JOB.update(step=f"Nothing with {n} moves. Trying {n + 1}"))
+        moves = known if moves is None else moves
+        JOB["step"] = f"{d} moves is the shortest. Counting solutions"
+        routes = op.count_shortest(s, d)[1] if d <= 17 else None    # 18 and up would take many minutes
+        JOB.update(state="done", result={"d": d, "moves": cc.format_moves(moves), "S_bits": float(S_BITS[d]),
+                                         "percent": float(percent_solved(S_BITS[d])), "routes": routes, "secs": time.time() - t0})
+        print(f"  exact: {d} moves, {S_BITS[d]:.2f} bits, {time.time() - t0:.1f}s", flush=True)
+    except Cancelled:
+        JOB.update(state="cancelled")
+    except Exception as e:                                   # noqa: BLE001 -- shown on the page
+        JOB.update(state="error", error=f"{type(e).__name__}: {e}")
+
+
+@app.post("/api/exact")
+def exact_start():
+    s, body, bad = read_cube()
+    if bad:
+        return bad
+    known = None
+    if body.get("moves"):
+        try:
+            known = cc.reduce_moves(cc.parse_moves(str(body["moves"])))
+        except ValueError:
+            known = None
+        if known is not None and not sv.verify(s, known):
+            known = None                                     # never trust an unchecked upper bound
+    with JOB_LOCK:
+        if JOB["state"] == "running":
+            return jsonify(error="Already scoring another cube. Cancel it or wait."), 429
+        JOB.clear()
+        JOB.update(state="running", step="Starting", t0=time.time(), cancel=False)
+    threading.Thread(target=exact_job, args=(s, known), daemon=True).start()
+    return jsonify(ok=True)
+
+
+@app.get("/api/exact")
+def exact_status():
+    j = dict(JOB)
+    if "t0" in j:
+        j["elapsed"] = time.time() - j.pop("t0")
+    return jsonify(j)
+
+
+@app.post("/api/exact/cancel")
+def exact_cancel():
+    if request.get_json(silent=True) is None:
+        return jsonify(error="JSON only"), 400
+    JOB["cancel"] = True
+    if "op" in S:
+        S["op"].cancel()
+    return jsonify(ok=True)
+
+
+@app.post("/api/solve")
+def api_solve():
+    s, _, bad = read_cube()
+    if bad:
+        return bad
     if not LOCK.acquire(blocking=False):
         return jsonify(error="Already solving another cube. Try again in a moment."), 429
     try:

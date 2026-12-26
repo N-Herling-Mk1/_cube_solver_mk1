@@ -341,4 +341,23 @@ Checks (`optimal.py --check`): 142 distances $\le10$ against the meet-in-the-mid
 
 $$S_{\text{path}}(s)=\log_2\#\{\text{shortest solutions of } s\}$$
 
-Turning two opposite faces in either order counts as one solution (`n_routes`). Counting both orders (`n_paths`, the number of different state sequences) mostly measures how many such pairs a solution contains: in a trial of 3 paths nearly every count was a power of two. With `n_routes`, every trial state up to $d=15$ had exactly one shortest solution, so $S_{\text{path}}$ is expected to be 0 for most of a scramble and to rise only near $d\approx16$. $S$ and $S_{\text{path}}$ therefore answer different questions: how far, and whether the way back is unique.
+Turning two opposite faces in either order counts as one solution (`n_routes`). Counting both orders (`n_paths`, the number of different state sequences) mostly measures how many such pairs a solution contains: in a trial of 3 paths nearly every count was a power of two. With `n_routes`, every trial state up to $d=15$ had exactly one shortest solution, so $S_{\text{path}}$ was expected to be 0 for most of a scramble (measured in §10.3: nearly, but not strictly). $S$ and $S_{\text{path}}$ therefore answer different questions: how far, and whether the way back is unique.
+
+### 10.3 Results on 50 SYNTH paths, all exact (2026-12-25)
+
+| Step $k$ | mean $d$ | mean $S$ (bits) | mean $H(K\mid s)$ (bits) |
+|---|---|---|---|
+| 5 | 4.74 | 18.27 | 0.92 |
+| 10 | 9.42 | 35.71 | 3.22 |
+| 15 | 14.14 | 53.26 | 3.88 |
+| 17 | 16.08 | 60.25 | 3.86 |
+| 20 | 17.28 | 63.46 | 3.79 |
+| 25 | 17.66 | 64.55 | 3.78 |
+
+**Check against theory.** A uniformly random state has $\mathbb E[S]=\sum_d \frac{N(d)}{|G|}\log_2V(d)=64.57$ bits and $\mathbb E[d]=17.70$. The paths reach 64.55 and 17.66 at $k=25$.
+
+**The two scores flatten at different places.** $H(K\mid s)$ is flat from $k\approx14$, $S$ from $k\approx20$. In between, the state still moves away from solved although it no longer shows how many moves were made.
+
+**Shortest solutions.** Share of states with exactly one: 100% for $d\le4$, 91% at $d=10$, 85% at $d=15$, 62% at $d=17$. These are states met on random walks, not a uniform sample at each distance.
+
+**Learned solver against the truth**, 100 hard SYNTH scrambles, small search: true $d$ is 16 (2), 17 (22), 18 (75), 19 (1). J5 solves 95 with 1.42 extra moves on average; J4 solves 74 with 1.20.

@@ -122,14 +122,16 @@
         <p>$$S(s)=\log_2\#\{s' : d(s')\le d(s)\}$$</p>
         <p>$$\text{solved}\,\%=100\left(1-\frac{S(s)}{65.23}\right)$$</p>
         <p>The hard part is $d(s)$. We never guess it:</p>
-        <p><b>Up to 10 moves:</b> exact, by searching from both ends.<br><b>Beyond 10:</b> a range. The low end is proven. The high end is the shortest solution found, replayed to check it.</p>
-        <p class="dim">This page has a smaller table, so in the browser it is exact up to 7 moves.</p>
+        <p><b>Up to 10 moves:</b> exact, by searching from both ends.<br><b>Beyond 10:</b> exact too, by ruling out every shorter solution on all processor cores. A deep cube takes about a minute.</p>
+        <p class="dim">This page has a smaller table, so in the browser it is exact up to 7 moves and shows a proven range beyond.</p>
       </div>
       <div>
         <h3>A second, path-based score</h3>
         <p>$S$ ignores how the cube got here. The other question is: <em>if this state came from a random scramble, how many moves $k$ was it?</em> A trained model answers with a distribution $P(k\mid s)$, and its entropy is</p>
         <p>$$H(K\mid s)=-\sum_k P(k\mid s)\log_2 P(k\mid s)$$</p>
         <p>Low means the state still shows how long the scramble was. High means that information is gone.</p>
+        <h3 style="margin-top:22px">Is the way home unique?</h3>
+        <p>Counting a state's shortest solutions gives $S_{\text{path}}(s)=\log_2(\text{number of them})$. It is 0 when there is only one.</p>
       </div>
     </div>
     <details open><summary>Entropy at each distance</summary>

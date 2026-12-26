@@ -209,20 +209,20 @@ def _dfs(T, tw, fs, vm, perms, start, pre, npre, depth, found, out, count):
                     out[0, :depth] = mv[:depth]
                 return nodes, 1, 1
             continue
-        if not count and found[0]:
+        if found[0] == 2 or (not count and found[0]):               # 2 = cancelled
             return nodes, total, routes
         ply += 1
         mv[ply] = -1
     return nodes, total, routes
 
 
-@nb.njit(parallel=True, cache=True)
+@nb.njit(parallel=True, nogil=True, cache=True)
 def _search(T, tw, fs, vm, perms, start, prefixes, depth, found, out, count):
     nodes = 0
     total = 0
     routes = 0
     for i in nb.prange(prefixes.shape[0]):
-        if count or found[0] == 0:
+        if found[0] == 0 or (count and found[0] != 2):
             a, b, c = _dfs(T, tw, fs, vm, perms, start, prefixes[i], prefixes.shape[1], depth, found, out, count)
             nodes += a
             total += b
@@ -238,6 +238,10 @@ def _prefixes(n):
     return p[np.random.default_rng(0).permutation(len(p))]       # mixed order balances the threads
 
 
+class Cancelled(Exception):
+    pass
+
+
 class Optimal:
     def __init__(self, table=TABLE, threads=0):
         if threads:
@@ -251,6 +255,13 @@ class Optimal:
         self.pre = {n: _prefixes(n) for n in (1, 2, 3, 4)}
         self.perms = cc.MOVE_PERMS.astype(np.int64)
         self.nodes = 0
+        self._flag, self._cancel = None, False
+
+    def cancel(self):
+        """Stop the running solve or count from another thread; it raises Cancelled."""
+        self._cancel = True
+        if self._flag is not None:
+            self._flag[0] = 2
 
     def lower_bound(self, state):
         h = [int(self.T[f * NT + t]) for t, f in (coords(view(state, r)) for r in self.rots)]
@@ -261,7 +272,13 @@ class Optimal:
 
     def _run(self, start, depth, found, out, count):
         n = 1 if depth < 6 else 3 if depth < 15 else 4
-        return _search(self.T, self.tw, self.fs, self.vm, self.perms, start, self.pre[n], depth, found, out, count)
+        self._flag = found
+        if self._cancel:
+            raise Cancelled
+        r = _search(self.T, self.tw, self.fs, self.vm, self.perms, start, self.pre[n], depth, found, out, count)
+        if self._cancel:
+            raise Cancelled
+        return r
 
     def count_shortest(self, state, d):
         """(paths, routes) of length d, d = the exact distance. paths: different sequences of states.
